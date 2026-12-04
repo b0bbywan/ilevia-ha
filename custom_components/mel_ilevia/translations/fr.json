@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ilévia (MEL)",
+        "description": "Prochains départs du réseau ilévia, depuis l'open data de la Métropole Européenne de Lille. Aucun compte nécessaire. Ajoutez ensuite vos arrêts."
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre l'API open data de la MEL."
+    },
+    "abort": {
+      "single_instance_allowed": "ilévia est déjà configuré : ajoutez-y des arrêts."
+    }
+  },
+  "config_subentries": {
+    "stop": {
+      "entry_type": "Arrêt",
+      "initiate_flow": {
+        "user": "Ajouter un arrêt",
+        "reconfigure": "Modifier les lignes suivies"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter un arrêt",
+          "description": "Cherchez un arrêt de bus ou de tram par son nom (au moins {min_length} lettres). Les stations de métro n'ont pas de départs en temps réel.",
+          "data": {
+            "query": "Nom de l'arrêt"
+          },
+          "data_description": {
+            "query": "Casse, accents et ponctuation ignorés : « ecole douanes » trouve ÉCOLE DES DOUANES."
+          }
+        },
+        "stop": {
+          "title": "Choisissez l'arrêt",
+          "data": {
+            "stop": "Arrêt"
+          }
+        },
+        "pairs": {
+          "title": "Lignes à suivre",
+          "description": "Départs à {stop} en ce moment. Une ligne qui ne circule pas maintenant (la nuit, ligne peu fréquente) n'apparaît pas : choisissez-la et saisissez sa destination plus bas.",
+          "data": {
+            "followed": "Ligne → destination",
+            "line": "Autre ligne",
+            "destination": "Sa destination"
+          },
+          "data_description": {
+            "followed": "Un capteur de prochain départ par couple.",
+            "line": "Une ligne qui dessert l'arrêt mais ne circule pas en ce moment.",
+            "destination": "Telle qu'affichée sur le véhicule ; casse et accents ignorés."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Impossible de joindre l'API open data de la MEL.",
+        "query_too_short": "Saisissez au moins 3 lettres ou chiffres.",
+        "too_many_results": "Trop d'arrêts correspondent : précisez le nom.",
+        "no_stop_found": "Aucun arrêt trouvé.",
+        "live_unavailable": "Les départs en temps réel sont indisponibles : ajoutez les couples à la main.",
+        "manual_incomplete": "Indiquez la ligne et sa destination.",
+        "no_pair": "Suivez au moins un couple ligne → destination."
+      },
+      "abort": {
+        "already_configured": "Cet arrêt est déjà en favori : reconfigurez-le pour changer ses lignes.",
+        "reconfigure_successful": "Lignes mises à jour."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_departure": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure": {
+        "name": "{line} → {destination}, départ suivant"
+      },
+      "next_departure_bus": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure_bus": {
+        "name": "{line} → {destination}, départ suivant"
+      },
+      "next_departure_tram": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure_tram": {
+        "name": "{line} → {destination}, départ suivant"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de joindre l'API open data de la MEL : {error}"
+    },
+    "api_error": {
+      "message": "L'API open data de la MEL a répondu HTTP {status} : {message}"
+    }
+  }
+}
