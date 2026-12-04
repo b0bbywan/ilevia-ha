@@ -1,0 +1,100 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ilévia (MEL)",
+        "description": "Next departures of the ilévia network, from the Métropole Européenne de Lille open data. No account needed. Once set up, add your stops."
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the MEL open data API."
+    },
+    "abort": {
+      "single_instance_allowed": "ilévia is already set up: add stops to it."
+    }
+  },
+  "config_subentries": {
+    "stop": {
+      "entry_type": "Stop",
+      "initiate_flow": {
+        "user": "Add a stop",
+        "reconfigure": "Change the followed lines"
+      },
+      "step": {
+        "user": {
+          "title": "Add a stop",
+          "description": "Search a bus or tram stop by name (at least {min_length} letters). Metro stations have no real-time departures.",
+          "data": {
+            "query": "Stop name"
+          },
+          "data_description": {
+            "query": "Case, accents and punctuation do not matter: \"ecole douanes\" finds ÉCOLE DES DOUANES."
+          }
+        },
+        "stop": {
+          "title": "Pick the stop",
+          "data": {
+            "stop": "Stop"
+          }
+        },
+        "pairs": {
+          "title": "Lines to follow",
+          "description": "Departures at {stop} right now. A line that does not run at the moment (night, rare line) is not listed: pick it and type its destination below.",
+          "data": {
+            "followed": "Line → destination",
+            "line": "Other line",
+            "destination": "Its destination"
+          },
+          "data_description": {
+            "followed": "One next-departure sensor per pair.",
+            "line": "A line serving the stop, not running right now.",
+            "destination": "As shown on the vehicle; case and accents do not matter."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Cannot reach the MEL open data API.",
+        "query_too_short": "Type at least 3 letters or digits.",
+        "too_many_results": "Too many stops match: type more of the name.",
+        "no_stop_found": "No stop found.",
+        "live_unavailable": "Live departures are unavailable right now: add the pairs by hand.",
+        "manual_incomplete": "Give both the line and its destination.",
+        "no_pair": "Follow at least one line → destination pair."
+      },
+      "abort": {
+        "already_configured": "This stop is already a favourite: reconfigure it to change its lines.",
+        "reconfigure_successful": "Lines updated."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_departure": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure": {
+        "name": "{line} → {destination}, following"
+      },
+      "next_departure_bus": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure_bus": {
+        "name": "{line} → {destination}, following"
+      },
+      "next_departure_tram": {
+        "name": "{line} → {destination}"
+      },
+      "following_departure_tram": {
+        "name": "{line} → {destination}, following"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot reach the MEL open data API: {error}"
+    },
+    "api_error": {
+      "message": "The MEL open data API answered HTTP {status}: {message}"
+    }
+  }
+}

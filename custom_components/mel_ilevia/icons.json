@@ -1,0 +1,24 @@
+{
+  "entity": {
+    "sensor": {
+      "next_departure": {
+        "default": "mdi:clock-outline"
+      },
+      "next_departure_bus": {
+        "default": "mdi:bus-clock"
+      },
+      "next_departure_tram": {
+        "default": "mdi:tram"
+      },
+      "following_departure": {
+        "default": "mdi:clock-outline"
+      },
+      "following_departure_bus": {
+        "default": "mdi:bus-clock"
+      },
+      "following_departure_tram": {
+        "default": "mdi:tram"
+      }
+    }
+  }
+}

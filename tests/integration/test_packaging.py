@@ -22,6 +22,7 @@ def test_manifest():
     assert manifest["integration_type"] == "service"
     # One entry; favourite stops and lines are its config subentries.
     assert manifest["single_config_entry"] is True
+    assert manifest["config_flow"] is True
     assert manifest["categories"] == ["vehicles_transport.public_transport"]  # as the core transport integrations
     # pyilevia is embedded: nothing to install until it is extracted to PyPI.
     assert manifest["requirements"] == []
@@ -44,3 +45,25 @@ def test_brand_icons():
 def test_embedded_library_is_shipped_in_the_integration():
     assert (INTEGRATION / "pyilevia" / "__init__.py").is_file()
     assert (INTEGRATION / "pyilevia" / "py.typed").is_file()
+
+
+def _keys(tree: dict, prefix: str = "") -> set[str]:
+    keys = set()
+    for key, value in tree.items():
+        keys.add(prefix + key)
+        if isinstance(value, dict):
+            keys |= _keys(value, f"{prefix}{key}.")
+    return keys
+
+
+def test_translations_match():
+    """Every English string has its French counterpart, and the other way round."""
+    english = _json(INTEGRATION / "translations" / "en.json")
+    french = _json(INTEGRATION / "translations" / "fr.json")
+    assert _keys(english) == _keys(french)
+
+
+def test_every_sensor_translation_has_an_icon():
+    icons = _json(INTEGRATION / "icons.json")["entity"]["sensor"]
+    names = _json(INTEGRATION / "translations" / "en.json")["entity"]["sensor"]
+    assert set(icons) == set(names)
