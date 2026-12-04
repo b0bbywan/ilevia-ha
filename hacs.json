@@ -1,0 +1,9 @@
+{
+  "name": "ilévia (MEL)",
+  "content_in_root": false,
+  "zip_release": true,
+  "filename": "mel_ilevia.zip",
+  "country": ["FR"],
+  "render_readme": true,
+  "homeassistant": "2026.3.0"
+}
