@@ -1,0 +1,630 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226204951",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226204951,
+    "identifiant_station": "ILEVIA:StopPoint:BP:SEQ001:LOC",
+    "nom_station": "SEQUEDIN CENTRE",
+    "code_ligne": "ATSE",
+    "sens_ligne": "ARCHELOIS",
+    "heure_estimee_depart": "2026-12-04T14:50:00Z",
+    "date_modification": "2026-12-04T14:30:01.072Z",
+    "cle_modification": "SIRI:401722657",
+    "cle_tri": "ARCHELOIS/SEQUEDIN CENTRE/2026-12-04T14:50:00.000+01:00",
+    "code_insee": "59566",
+    "commune": "Sequedin",
+    "rue": null,
+    "code_arret_physique": "SEQ001"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226204952",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226204952,
+    "identifiant_station": "ILEVIA:StopPoint:BP:SEQ001:LOC",
+    "nom_station": "SEQUEDIN CENTRE",
+    "code_ligne": "ATSE",
+    "sens_ligne": "ARCHELOIS",
+    "heure_estimee_depart": "2026-12-04T15:00:00Z",
+    "date_modification": "2026-12-04T14:40:41.892Z",
+    "cle_modification": "SIRI:401722225",
+    "cle_tri": "ARCHELOIS/SEQUEDIN CENTRE/2026-12-04T15:00:00.000+01:00",
+    "code_insee": "59566",
+    "commune": "Sequedin",
+    "rue": null,
+    "code_arret_physique": "SEQ001"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205204",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205204,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG117:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "88",
+    "sens_ligne": "CHARIOT D'OR",
+    "heure_estimee_depart": "2026-12-04T15:13:38Z",
+    "date_modification": "2026-12-04T14:43:52.816Z",
+    "cle_modification": "SIRI:401542842",
+    "cle_tri": "CHARIOT D'OR/GARE LILLE FLANDRES/2026-12-04T15:13:38.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG117"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205266",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205266,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG115:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "50",
+    "sens_ligne": "CHEMIN DE MESSINES",
+    "heure_estimee_depart": "2026-12-04T14:54:32Z",
+    "date_modification": "2026-12-04T14:45:41.481Z",
+    "cle_modification": "SIRI:401615970",
+    "cle_tri": "CHEMIN DE MESSINES/GARE LILLE FLANDRES/2026-12-04T14:54:32.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG115"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205267",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205267,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG115:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "50",
+    "sens_ligne": "CHEMIN DE MESSINES",
+    "heure_estimee_depart": "2026-12-04T15:12:01Z",
+    "date_modification": "2026-12-04T14:40:31.459Z",
+    "cle_modification": "SIRI:401632136",
+    "cle_tri": "CHEMIN DE MESSINES/GARE LILLE FLANDRES/2026-12-04T15:12:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG115"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205442",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205442,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG117:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "86",
+    "sens_ligne": "COMINES GARE",
+    "heure_estimee_depart": "2026-12-04T14:48:26Z",
+    "date_modification": "2026-12-04T14:18:26.603Z",
+    "cle_modification": "SIRI:401598716",
+    "cle_tri": "COMINES GARE/GARE LILLE FLANDRES/2026-12-04T14:48:26.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG117"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205470",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205470,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG117:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L90",
+    "sens_ligne": "COMINES MAIRIE",
+    "heure_estimee_depart": "2026-12-04T14:58:12Z",
+    "date_modification": "2026-12-04T14:45:40.054Z",
+    "cle_modification": "SIRI:401692285",
+    "cle_tri": "COMINES MAIRIE/GARE LILLE FLANDRES/2026-12-04T14:58:12.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG117"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205547",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205547,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2221:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "DEPOT TRAMWAY",
+    "heure_estimee_depart": "2026-12-04T14:48:15Z",
+    "date_modification": "2026-12-04T14:45:01Z",
+    "cle_modification": "TRANSPOLE:ItemId::268445327:LOC",
+    "cle_tri": "DEPOT TRAMWAY/LILLE FLANDRES/2026-12-04T14:48:15.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG022"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205684",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205684,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2756:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "EUROTELEPORT",
+    "heure_estimee_depart": "2026-12-04T14:52:31Z",
+    "date_modification": "2026-12-04T14:45:01Z",
+    "cle_modification": "TRANSPOLE:ItemId::268440860:LOC",
+    "cle_tri": "EUROTELEPORT/LILLE FLANDRES/2026-12-04T14:52:31.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG011"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205685",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205685,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2756:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "EUROTELEPORT",
+    "heure_estimee_depart": "2026-12-04T15:03:02Z",
+    "date_modification": "2026-12-04T14:44:56Z",
+    "cle_modification": "TRANSPOLE:ItemId::268439059:LOC",
+    "cle_tri": "EUROTELEPORT/LILLE FLANDRES/2026-12-04T15:03:02.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG011"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226205686",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226205686,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2756:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "EUROTELEPORT",
+    "heure_estimee_depart": "2026-12-04T15:12:00Z",
+    "date_modification": "2026-12-04T14:44:56Z",
+    "cle_modification": "TRANSPOLE:ItemId::268438261:LOC",
+    "cle_tri": "EUROTELEPORT/LILLE FLANDRES/2026-12-04T15:12:00.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG011"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206008",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206008,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L91",
+    "sens_ligne": "GARE LILLE EUROPE",
+    "heure_estimee_depart": "2026-12-04T14:49:23Z",
+    "date_modification": "2026-12-04T14:44:37.513Z",
+    "cle_modification": "SIRI:401565585",
+    "cle_tri": "GARE LILLE EUROPE/GARE LILLE FLANDRES/2026-12-04T14:49:23.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206009",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206009,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "88",
+    "sens_ligne": "GARE LILLE EUROPE",
+    "heure_estimee_depart": "2026-12-04T14:56:09Z",
+    "date_modification": "2026-12-04T14:44:20.296Z",
+    "cle_modification": "SIRI:401542835",
+    "cle_tri": "GARE LILLE EUROPE/GARE LILLE FLANDRES/2026-12-04T14:56:09.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206010",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206010,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L90",
+    "sens_ligne": "GARE LILLE EUROPE",
+    "heure_estimee_depart": "2026-12-04T15:03:48Z",
+    "date_modification": "2026-12-04T14:45:42.564Z",
+    "cle_modification": "SIRI:401643067",
+    "cle_tri": "GARE LILLE EUROPE/GARE LILLE FLANDRES/2026-12-04T15:03:48.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206011",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206011,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L91",
+    "sens_ligne": "GARE LILLE EUROPE",
+    "heure_estimee_depart": "2026-12-04T15:09:43Z",
+    "date_modification": "2026-12-04T14:44:49.842Z",
+    "cle_modification": "SIRI:401586920",
+    "cle_tri": "GARE LILLE EUROPE/GARE LILLE FLANDRES/2026-12-04T15:09:43.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206012",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206012,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "86",
+    "sens_ligne": "GARE LILLE EUROPE",
+    "heure_estimee_depart": "2026-12-04T15:09:57Z",
+    "date_modification": "2026-12-04T14:44:55.352Z",
+    "cle_modification": "SIRI:401607629",
+    "cle_tri": "GARE LILLE EUROPE/GARE LILLE FLANDRES/2026-12-04T15:09:57.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206238",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206238,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG117:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L91",
+    "sens_ligne": "HALLUIN GOUNOD",
+    "heure_estimee_depart": "2026-12-04T14:59:31Z",
+    "date_modification": "2026-12-04T14:29:32.913Z",
+    "cle_modification": "SIRI:401544536",
+    "cle_tri": "HALLUIN GOUNOD/GARE LILLE FLANDRES/2026-12-04T14:59:31.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG117"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206467",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206467,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG091:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L5",
+    "sens_ligne": "LA MADELEINE MONTGOLFIER",
+    "heure_estimee_depart": "2026-12-04T15:03:01Z",
+    "date_modification": "2026-12-04T14:43:53.127Z",
+    "cle_modification": "SIRI:401714000",
+    "cle_tri": "LA MADELEINE MONTGOLFIER/GARE LILLE FLANDRES/2026-12-04T15:03:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG091"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206489",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206489,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG115:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "51",
+    "sens_ligne": "LAMBERSART CONQUERANTS",
+    "heure_estimee_depart": "2026-12-04T14:56:00Z",
+    "date_modification": "2026-12-04T14:41:58.162Z",
+    "cle_modification": "SIRI:401608457",
+    "cle_tri": "LAMBERSART CONQUERANTS/GARE LILLE FLANDRES/2026-12-04T14:56:00.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG115"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206883",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206883,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2221:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "LILLE FLANDRES",
+    "heure_estimee_depart": "2026-12-04T14:48:24Z",
+    "date_modification": "2026-12-04T14:45:16Z",
+    "cle_modification": "TRANSPOLE:ItemId::268440858:LOC",
+    "cle_tri": "LILLE FLANDRES/LILLE FLANDRES/2026-12-04T14:48:24.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG022"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206884",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206884,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2221:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "LILLE FLANDRES",
+    "heure_estimee_depart": "2026-12-04T14:52:56Z",
+    "date_modification": "2026-12-04T14:45:11Z",
+    "cle_modification": "TRANSPOLE:ItemId::268445150:LOC",
+    "cle_tri": "LILLE FLANDRES/LILLE FLANDRES/2026-12-04T14:52:56.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG022"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226206885",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226206885,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:2221:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "LILLE FLANDRES",
+    "heure_estimee_depart": "2026-12-04T15:01:10Z",
+    "date_modification": "2026-12-04T14:45:11Z",
+    "cle_modification": "TRANSPOLE:ItemId::268439057:LOC",
+    "cle_tri": "LILLE FLANDRES/LILLE FLANDRES/2026-12-04T15:01:10.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG022"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226207486",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226207486,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "50",
+    "sens_ligne": "MARCQ COLLEGE",
+    "heure_estimee_depart": "2026-12-04T14:48:01Z",
+    "date_modification": "2026-12-04T14:18:01.445Z",
+    "cle_modification": "SIRI:401623276",
+    "cle_tri": "MARCQ COLLEGE/GARE LILLE FLANDRES/2026-12-04T14:48:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226207487",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226207487,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "50",
+    "sens_ligne": "MARCQ COLLEGE",
+    "heure_estimee_depart": "2026-12-04T15:07:01Z",
+    "date_modification": "2026-12-04T14:37:19.515Z",
+    "cle_modification": "SIRI:401579225",
+    "cle_tri": "MARCQ COLLEGE/GARE LILLE FLANDRES/2026-12-04T15:07:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226207541",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226207541,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG091:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "L5",
+    "sens_ligne": "MARCQ FERME AUX OIES",
+    "heure_estimee_depart": "2026-12-04T14:53:01Z",
+    "date_modification": "2026-12-04T14:32:54.951Z",
+    "cle_modification": "SIRI:401620152",
+    "cle_tri": "MARCQ FERME AUX OIES/GARE LILLE FLANDRES/2026-12-04T14:53:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG091"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226207634",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226207634,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG115:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "14",
+    "sens_ligne": "MARQUETTE LES VOILES",
+    "heure_estimee_depart": "2026-12-04T14:53:28Z",
+    "date_modification": "2026-12-04T14:45:48.141Z",
+    "cle_modification": "SIRI:401533709",
+    "cle_tri": "MARQUETTE LES VOILES/GARE LILLE FLANDRES/2026-12-04T14:53:28.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG115"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226207635",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226207635,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG115:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "14",
+    "sens_ligne": "MARQUETTE LES VOILES",
+    "heure_estimee_depart": "2026-12-04T14:58:01Z",
+    "date_modification": "2026-12-04T14:40:12.384Z",
+    "cle_modification": "SIRI:401536258",
+    "cle_tri": "MARQUETTE LES VOILES/GARE LILLE FLANDRES/2026-12-04T14:58:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG115"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226208341",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226208341,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:1837:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "TOURCOING CENTRE",
+    "heure_estimee_depart": "2026-12-04T14:49:00Z",
+    "date_modification": "2026-12-04T14:42:36Z",
+    "cle_modification": "TRANSPOLE:ItemId::268439720:LOC",
+    "cle_tri": "TOURCOING CENTRE/LILLE FLANDRES/2026-12-04T14:49:00.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG111"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226208342",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226208342,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:1837:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "TOURCOING CENTRE",
+    "heure_estimee_depart": "2026-12-04T14:59:32Z",
+    "date_modification": "2026-12-04T14:45:11Z",
+    "cle_modification": "TRANSPOLE:ItemId::268445152:LOC",
+    "cle_tri": "TOURCOING CENTRE/LILLE FLANDRES/2026-12-04T14:59:32.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG111"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226208343",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226208343,
+    "identifiant_station": "TRANSPOLE:StopPointRef:BP:1837:LOC",
+    "nom_station": "LILLE FLANDRES",
+    "code_ligne": "TRAM",
+    "sens_ligne": "TOURCOING CENTRE",
+    "heure_estimee_depart": "2026-12-04T15:07:02Z",
+    "date_modification": "2026-12-04T14:45:11Z",
+    "cle_modification": "TRANSPOLE:ItemId::268441509:LOC",
+    "cle_tri": "TOURCOING CENTRE/LILLE FLANDRES/2026-12-04T15:07:02.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG111"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prochains_passages.3226209226",
+   "geometry": null,
+   "properties": {
+    "objectid": 3226209226,
+    "identifiant_station": "ILEVIA:StopPoint:BP:LIG114:LOC",
+    "nom_station": "GARE LILLE FLANDRES",
+    "code_ligne": "14",
+    "sens_ligne": "WATTIGNIES MARAIS",
+    "heure_estimee_depart": "2026-12-04T14:56:01Z",
+    "date_modification": "2026-12-04T14:37:45.664Z",
+    "cle_modification": "SIRI:401534377",
+    "cle_tri": "WATTIGNIES MARAIS/GARE LILLE FLANDRES/2026-12-04T14:56:01.000+01:00",
+    "code_insee": "59350",
+    "commune": "Lille",
+    "rue": null,
+    "code_arret_physique": "LIG114"
+   }
+  }
+ ],
+ "totalFeatures": 31,
+ "numberMatched": 31,
+ "numberReturned": 31,
+ "timeStamp": "2026-12-04T13:47:47.687Z",
+ "crs": null
+}

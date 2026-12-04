@@ -1,0 +1,10 @@
+# pyilevia will be extracted into its own package: it must not depend on Home Assistant
+# nor reach into the integration around it.
+extend = "../../../pyproject.toml"
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[lint.flake8-tidy-imports.banned-api]
+"homeassistant".msg = "pyilevia must stay independent from Home Assistant."
+"custom_components".msg = "pyilevia must not import the integration around it."

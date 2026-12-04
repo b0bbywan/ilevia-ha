@@ -1,0 +1,4 @@
+{
+ "type": "InvalidParameterValue",
+ "title": "Encountered \" <IDENTIFIER> \"garbage \"\" at line 1, column 32.\nWas expecting one of:\n    <EOF> \n    <AND> ...\n    \"or\" ...\n     Parsing : nom_commercial_arret ILIKE 'X' garbage.\nEncountered \" <IDENTIFIER> \"garbage \"\" at line 1, column 32.\nWas expecting one of:\n    <EOF> \n    <AND> ...\n    \"or\" ...\n     Parsing : nom_commercial_arret ILIKE 'X' garbage."
+}
