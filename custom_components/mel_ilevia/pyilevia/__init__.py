@@ -24,6 +24,7 @@ from .errors import (
     IleviaTimeoutError,
     IleviaTooManyResultsError,
 )
+from .matching import MatchSource, StopDisruption, for_line, for_stop, mentions_closed_stop, unexpired
 from .models import Departure, Disruption, Line, LineCatalog, Quay, Stop, TransportMode, parse_reference, upcoming
 
 __version__ = "0.1.0"
@@ -46,10 +47,16 @@ __all__ = [
     "IleviaTooManyResultsError",
     "Line",
     "LineCatalog",
+    "MatchSource",
     "Quay",
     "Stop",
+    "StopDisruption",
     "TransportMode",
     "__version__",
+    "for_line",
+    "for_stop",
+    "mentions_closed_stop",
     "parse_reference",
+    "unexpired",
     "upcoming",
 ]
