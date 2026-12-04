@@ -25,7 +25,18 @@ from .errors import (
     IleviaTooManyResultsError,
 )
 from .matching import MatchSource, StopDisruption, for_line, for_stop, mentions_closed_stop, unexpired
-from .models import Departure, Disruption, Line, LineCatalog, Quay, Stop, TransportMode, parse_reference, upcoming
+from .models import (
+    Departure,
+    Disruption,
+    Line,
+    LineCatalog,
+    Quay,
+    Stop,
+    TransportMode,
+    destination_key,
+    parse_reference,
+    upcoming,
+)
 
 __version__ = "0.1.0"
 
@@ -53,6 +64,7 @@ __all__ = [
     "StopDisruption",
     "TransportMode",
     "__version__",
+    "destination_key",
     "for_line",
     "for_stop",
     "mentions_closed_stop",

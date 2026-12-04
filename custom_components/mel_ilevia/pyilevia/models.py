@@ -210,7 +210,7 @@ class Departure:
     @property
     def destination_key(self) -> str:
         """Normalised destination, to match a followed line + destination pair."""
-        return normalize(self.destination)
+        return destination_key(self.destination)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Departure | None:
@@ -230,6 +230,16 @@ class Departure:
             updated_at=parse_local_datetime(data.get("date_modification")),
             commune=_opt_str(data.get("commune")),
         )
+
+
+def destination_key(destination: str) -> str:
+    """A destination as compared between departures and followed pairs.
+
+    The feed writes ``sens_ligne`` in capitals without accents ("WATTIGNIES
+    MARAIS"): case, accents and punctuation are ignored. Also for destinations
+    typed by hand.
+    """
+    return normalize(destination)
 
 
 def upcoming(departures: Iterable[Departure], now: datetime) -> list[Departure]:
