@@ -14,6 +14,11 @@ on:
   workflow_dispatch:
   workflow_call:
 
+env:
+  # Oldest pytest-homeassistant-custom-component for the minimum HA version of
+  # hacs.json (2026.3.0 has none): it pins homeassistant 2026.3.1.
+  PHCC_MIN: "0.13.317"
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -70,10 +75,13 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install --group dev
+        # pytest-homeassistant-custom-component pins Home Assistant: pick the HA
+        # version through it (it lags HA releases by a few weeks, and an HA newer
+        # than the plugin breaks it).
         case "${{ matrix.ha }}" in
-          min) pip install "homeassistant==$(jq -r .homeassistant hacs.json)" ;;
-          latest) pip install --upgrade homeassistant ;;
-          beta) pip install --upgrade --pre homeassistant ;;
+          min) pip install "pytest-homeassistant-custom-component==$PHCC_MIN" ;;
+          latest) pip install --upgrade pytest-homeassistant-custom-component ;;
+          beta) pip install --upgrade --pre pytest-homeassistant-custom-component ;;
         esac
         pip show homeassistant | grep ^Version
 
