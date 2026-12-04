@@ -3,8 +3,9 @@
 Next departures and traffic information for the ilévia network (Métropole Européenne
 de Lille), from the MEL open data API. No API key needed.
 
-> **Status: early development (M1).** Favourite stops and their next departures work;
-> traffic information comes next. Nothing is published on HACS yet.
+> **Status: early development (M2).** Favourite stops, their next departures and traffic
+> message counts work; a metro line state will follow once the messages are better known.
+> Nothing is published on HACS yet.
 
 ## Features
 
@@ -12,28 +13,55 @@ de Lille), from the MEL open data API. No API key needed.
   *Gare Lille Flandres · 14 → Wattignies Marais*). Each pair gets a sensor with the time
   of its next departure (Home Assistant shows "in 4 minutes"), the next three times as an
   attribute, and a disabled-by-default sensor for the following departure.
-- Only favourites are queried: one request per minute for every favourite stop at once.
+- **Favourite lines**, metro included: the number of traffic messages published on the
+  line, their texts and links as an attribute. The only way to follow the metro, which
+  has no real-time departures.
+- **Closed stops**: each favourite stop also counts the messages saying it is not served
+  or moved (found in the message text, which is where the network writes it).
+- A diagnostic sensor gives the time of the latest traffic message on the network.
+- Only favourites are queried: one request per minute for every favourite stop at once,
+  one every 2 minutes for the traffic messages (a metro incident can be over in a few minutes).
 
-Planned: traffic messages per favourite line and per stop (M2). Out of scope for now:
-V'Lille, park-and-ride car parks.
+Out of scope for now: V'Lille, park-and-ride car parks.
 
 ## Installation
 
-Requires Home Assistant 2026.3 or later. Until the integration is on HACS, add this
-repository to HACS as a custom repository (category *Integration*), or copy
-`custom_components/mel_ilevia` into your configuration folder, then restart.
+Requires Home Assistant 2026.3 or later.
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=b0bbywan&repository=ilevia-ha&category=integration)
+
+- **HACS**: the button above opens this repository in your HACS (as a custom repository
+  until the integration is in the default store). Download *ilévia (MEL)*, then restart
+  Home Assistant.
+- **Manually**: copy `custom_components/mel_ilevia` into your configuration folder, then
+  restart Home Assistant.
 
 ## Usage
 
-1. **Settings → Devices & services → Add integration → ilévia (MEL)**: nothing to type.
+[![Open your Home Assistant instance and start setting up ilévia (MEL).](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mel_ilevia)
+
+1. Click the button above, or go to **Settings → Devices & services → Add integration →
+   ilévia (MEL)**: nothing to type.
 2. On the ilévia entry, **Add a stop**: search it by name (accents and case do not
    matter), pick it, then tick the line → destination pairs to follow. The list shows
    the departures running right now; for a line that is not running (at night, a rare
    line), pick it under *Other line* and type its destination.
 3. To change the pairs of a stop later, reconfigure it from its menu.
+4. **Follow a line** to count its traffic messages: metro first in the list.
 
-When nothing leaves soon (at night), a sensor is *unknown*; it is *unavailable* only when
-the open data API cannot be reached.
+When nothing leaves soon (at night), a departure sensor is *unknown*; sensors are
+*unavailable* only when the open data API cannot be reached.
+
+Message counts are *published* messages: the same text republished every morning is
+counted once, but a message may announce a future change ("the Sundays 6 and 13") or
+outlive the incident it reports.
+
+## Removal
+
+To stop following a stop or a line, delete it from its menu on the ilévia entry: its
+device and sensors go with it. To remove the integration, delete the ilévia entry in
+**Settings → Devices & services**, then, if it was installed with HACS, remove it from
+HACS (or delete `custom_components/mel_ilevia`) and restart Home Assistant.
 
 ## Data source
 

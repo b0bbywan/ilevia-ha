@@ -11,7 +11,8 @@ Modelled on [odio-ha](https://github.com/b0bbywan/odio-ha) (runtime_data, base e
 
 Plan: https://claude.ai/artifact/Lw7iNhEgq69dhSY9PxM6hM — milestones M0 (repo + pyilevia, done),
 M1 favourite stops (config subentries, departures coordinator, timestamp sensors, done), M2 traffic
-messages (simple: message counts per line and per stop, no problem binary sensors), M4 TER. No separate
+messages (message counts per favourite line and closed favourite stop, in progress: a per-line state, metro
+first, waits for the disruption corpus, see below), M4 TER. No separate
 quality milestone: every change follows the Gold conventions from the start (translated exceptions, reconfigure,
 tests), except diagnostics (deliberately none: no credential, no device, nothing a raw API call doesn't show).
 HA no longer accepts new integrations into core, so core-only conventions (`strings.json`) don't apply.
@@ -26,6 +27,7 @@ uv venv --python 3.14 && uv pip install --group dev   # add --system-certs behin
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy .
 python scripts/record_fixtures.py                     # re-record real API payloads into tests/pyilevia/fixtures
+python3 scripts/collect_disruptions.py --db x.sqlite  # one poll of the disruption feed into SQLite (stdlib only)
 ```
 
 ## Architecture
@@ -49,7 +51,7 @@ test process, or `isinstance`/`except` checks break).
 
 Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `get_departures`,
 `get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py`
-(disruption ↔ line / stop), `_ogc.py` (CQL, pagination via `next` links, error mapping), `_time.py`,
+(disruption ↔ line / stop, `distinct` republished copies), `_ogc.py` (CQL, pagination via `next` links, error mapping), `_time.py`,
 `_text.py` (HTML → text, `normalize` for name comparison), `errors.py`
 (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
 
@@ -90,23 +92,36 @@ name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres";
 
 ### Integration (`custom_components/mel_ilevia/`)
 
-- One config entry (`single_config_entry`, nothing to type), favourite stops are **config subentries**
-  (`SUBENTRY_STOP`): data `stop_code`, `quays`, `lines` (public codes, for manual pairs), `followed`
-  (`[{line: public code, destination: label}]`). Subentry unique_id = commercial stop code. Flow: search
-  (`search_stops`) → pick → pairs (live departures + manual line/destination) ; reconfigure = pairs step.
+- One config entry (`single_config_entry`, nothing to type), favourites are **config subentries**:
+  - stops (`SUBENTRY_STOP`): data `stop_code`, `quays`, `lines` (public codes, for manual pairs), `followed`
+    (`[{line: public code, destination: label}]`). Subentry unique_id = commercial stop code. Flow: search
+    (`search_stops`) → pick → pairs (live departures + manual line/destination) ; reconfigure = pairs step.
+  - lines (`SUBENTRY_LINE`): data `line_code` (internal, as disruptions target it), unique_id = that code, title
+    `ilévia {public code}`. Flow: one dropdown from `get_lines()`, metro, tram, then buses.
 - `IleviaDeparturesCoordinator`: one `get_departures` per minute for every favourite quay (no stop: no
-  polling). `entry.runtime_data = IleviaRuntimeData(client, lines, departures)`. Any subentry change reloads
-  the entry (update listener).
+  polling). `IleviaDisruptionsCoordinator`: one `get_disruptions` every 2 min (no favourite: no polling),
+  `distinct()` (a standing message is republished daily under a new id), then `for_stop` per favourite stop: the
+  stops are fetched once (`get_stop`), the `known_names` again only when the set of disrupted lines serving them
+  changes. `entry.runtime_data = IleviaRuntimeData(client, lines, departures, disruptions)`. Any subentry change
+  reloads the entry (update listener).
 - `sensor.py`: per followed pair, `next` and `following` (disabled) timestamp sensors, unique_id
   `{subentry_id}_{slug(line)}_{slug(destination_key)}_{next|following}`, device per subentry
   (`DeviceEntryType.SERVICE`). Entities re-apply `upcoming()` on render and schedule a re-render at the next
   departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
-  Sensors of unfollowed pairs are removed from the registry at setup.
+  Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
+  Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
+  out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, on an
+  entry-level `ilévia` device so its entity id is `sensor.ilevia_latest_traffic_message`). Base classes in
+  `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
+- **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
+  host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
+  the feed never says when an incident ends. Only the MEL feed is used: third-party aggregators (MobiLille, Lille
+  Mobilité) are inspiration, never a source.
 - **HA 2026.3 compatibility** (`hacs.json` minimum): schemas always built with `voluptuous` through
   `config_flow._flow_schema`, typed `Any` (HA ≥ 2026.10 validates with probatio, accepts voluptuous schemas but
   types its flow API with `probatio.Schema`). Never import probatio: HA < 2026.10 serialises forms with voluptuous
   only, and the min CI job keeps probatio installed next to HA 2026.3. No `ConfigEntry.get_subentries_of_type`
-  (use `stop_subentries`).
+  (use `stop_subentries` / `line_subentries`).
 
 ## Testing
 
