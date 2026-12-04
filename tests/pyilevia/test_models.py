@@ -5,7 +5,18 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import pytest
-from pyilevia import Departure, Disruption, Line, LineCatalog, Quay, Stop, TransportMode, parse_reference, upcoming
+from pyilevia import (
+    Departure,
+    Disruption,
+    Line,
+    LineCatalog,
+    Quay,
+    Stop,
+    TransportMode,
+    destination_key,
+    parse_reference,
+    upcoming,
+)
 from pyilevia._time import PARIS
 
 
@@ -105,6 +116,10 @@ class TestDepartures:
 
     def test_no_time_no_departure(self):
         assert Departure.from_dict({"code_ligne": "14"}) is None
+
+    def test_destination_key_for_typed_destinations(self):
+        assert destination_key("Wattignies – Marais ") == destination_key("WATTIGNIES MARAIS") == "wattignies marais"
+        assert destination_key("Lomme Saint-Philibert") == "lomme saint philibert"
 
     def test_upcoming(self, props, recorded_at):
         departures = [d for d in map(Departure.from_dict, props("departures_gare_lille_flandres.json")) if d]
