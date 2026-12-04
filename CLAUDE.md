@@ -10,8 +10,12 @@ disruptions. It reads the MEL open data OGC API Features (`dsp_ilevia:*` collect
 Modelled on [odio-ha](https://github.com/b0bbywan/odio-ha) (runtime_data, base entity, quality scale, CI).
 
 Plan: https://claude.ai/artifact/Lw7iNhEgq69dhSY9PxM6hM — milestones M0 (repo + pyilevia, done),
-M1 favourite stops (config subentries, departures coordinator, timestamp sensors), M2 disruptions,
-M3 Silver → Gold polish. Out of scope for now: V'Lille, park-and-ride, repair issues.
+M1 favourite stops (config subentries, departures coordinator, timestamp sensors, done), M2 traffic
+messages (simple: message counts per line and per stop, no problem binary sensors), M4 TER. No separate
+quality milestone: every change follows the Gold conventions from the start (translated exceptions, reconfigure,
+tests), except diagnostics (deliberately none: no credential, no device, nothing a raw API call doesn't show).
+HA no longer accepts new integrations into core, so core-only conventions (`strings.json`) don't apply.
+Out of scope for now: V'Lille, park-and-ride, repair issues.
 
 ## Commands
 
@@ -84,16 +88,42 @@ l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and 
 name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from
 `get_stops_on_lines`). Each match carries `MatchSource.TARGET` / `TEXT`. Test new phrasings against real messages in `test_matching.py`.
 
+### Integration (`custom_components/mel_ilevia/`)
+
+- One config entry (`single_config_entry`, nothing to type), favourite stops are **config subentries**
+  (`SUBENTRY_STOP`): data `stop_code`, `quays`, `lines` (public codes, for manual pairs), `followed`
+  (`[{line: public code, destination: label}]`). Subentry unique_id = commercial stop code. Flow: search
+  (`search_stops`) → pick → pairs (live departures + manual line/destination) ; reconfigure = pairs step.
+- `IleviaDeparturesCoordinator`: one `get_departures` per minute for every favourite quay (no stop: no
+  polling). `entry.runtime_data = IleviaRuntimeData(client, lines, departures)`. Any subentry change reloads
+  the entry (update listener).
+- `sensor.py`: per followed pair, `next` and `following` (disabled) timestamp sensors, unique_id
+  `{subentry_id}_{slug(line)}_{slug(destination_key)}_{next|following}`, device per subentry
+  (`DeviceEntryType.SERVICE`). Entities re-apply `upcoming()` on render and schedule a re-render at the next
+  departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
+  Sensors of unfollowed pairs are removed from the registry at setup.
+- **HA 2026.3 compatibility** (`hacs.json` minimum): schemas always built with `voluptuous` through
+  `config_flow._flow_schema`, typed `Any` (HA ≥ 2026.10 validates with probatio, accepts voluptuous schemas but
+  types its flow API with `probatio.Schema`). Never import probatio: HA < 2026.10 serialises forms with voluptuous
+  only, and the min CI job keeps probatio installed next to HA 2026.3. No `ConfigEntry.get_subentries_of_type`
+  (use `stop_subentries`).
+
 ## Testing
 
 - `tests/pyilevia/`: library tests on payloads recorded from the live API (`fixtures/`, refreshed with
   `scripts/record_fixtures.py`), served by a fake aiohttp OGC server (`conftest.py`: `fake_api.respond`,
   `fake_api.queries`). The fake does not apply CQL filters: feed it what the server would answer.
   Time-dependent tests use the `recorded_at` fixture (update it when re-recording).
-- `tests/integration/`: Home Assistant side (packaging checks for now).
+- `tests/integration/`: Home Assistant side with `pytest-homeassistant-custom-component` (dev group; it pins
+  HA and pytest). `conftest.py` patches `IleviaClient` in `__init__` and `config_flow` with a mock serving the
+  recorded fixtures and freezes time at `RECORDED_AT`. Import the library as `custom_components.mel_ilevia
+  .pyilevia` there. The plugin blocks sockets: the pyilevia tests lift that (`socket_enabled`) for their
+  loopback fake API.
 
-CI (`.github/workflows/ci.yml`): ruff, then mypy + pytest on Python 3.14 against HA pinned (dev group),
-min (`hacs.json`), latest and beta. `validate.yml`: HACS + hassfest. `release.yml`: on tag, runs the CI
+CI (`.github/workflows/ci.yml`): ruff, then mypy + pytest on Python 3.14; the HA version is chosen through
+the plugin version: pinned (dev group), min (`PHCC_MIN`, the plugin for HA 2026.3.1), latest and beta (newest
+plugin releases). The plugin lags HA by a few weeks and breaks with a newer HA (HA 2026.12 + plugin 0.13.375
+fails at import): never install HA over it. `validate.yml`: HACS + hassfest. `release.yml`: on tag, runs the CI
 workflow first, checks the manifest version and zips `custom_components/mel_ilevia` (pyilevia included).
 
 Brand icon (`custom_components/mel_ilevia/brand/icon.png` 256 px, `icon@2x.png` 512 px): the official ilévia app
