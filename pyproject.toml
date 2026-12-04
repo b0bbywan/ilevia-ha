@@ -1,0 +1,47 @@
+[project]
+name = "mel-ilevia-ha"
+version = "0.0.0"
+description = "Home Assistant integration for ilévia (Métropole Européenne de Lille public transport)"
+requires-python = ">=3.14"
+
+[dependency-groups]
+dev = [
+    "homeassistant==2026.12.0",
+    "mypy==2.4.1",
+    "ruff==0.17.6",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "TID"]
+
+[tool.ruff.lint.per-file-ignores]
+# Real French messages: typographic apostrophes are part of the test data.
+"tests/**" = ["RUF001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# "." for the integration (custom_components.mel_ilevia), the integration folder so the
+# library tests import `pyilevia` as a top-level package, exactly as they will once extracted.
+pythonpath = [".", "custom_components/mel_ilevia"]
+addopts = ["-v", "--strict-markers", "--tb=short"]
+
+[tool.mypy]
+python_version = "3.14"
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["^tests/"]
+
+[[tool.mypy.overrides]]
+module = "custom_components.mel_ilevia.pyilevia.*"
+strict = true
