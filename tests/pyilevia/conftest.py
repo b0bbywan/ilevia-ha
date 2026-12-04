@@ -7,6 +7,7 @@ pyproject.toml), as they will once the library is extracted.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
@@ -30,6 +31,18 @@ def load_fixture(name: str) -> Any:
 def properties(name: str) -> list[dict[str, Any]]:
     """The feature properties of a recorded collection."""
     return [feature["properties"] for feature in load_fixture(name)["features"]]
+
+
+@pytest.fixture(autouse=True)
+def _loopback_sockets(request: pytest.FixtureRequest) -> None:
+    """Let the fake API listen on loopback.
+
+    Home Assistant's test plugin (pytest-homeassistant-custom-component) blocks
+    sockets in every test; its ``socket_enabled`` fixture lifts that. Without the
+    plugin, as once the library is extracted, there is nothing to lift.
+    """
+    with contextlib.suppress(pytest.FixtureLookupError):
+        request.getfixturevalue("socket_enabled")
 
 
 @pytest.fixture
