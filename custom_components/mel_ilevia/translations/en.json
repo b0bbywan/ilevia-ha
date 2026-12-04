@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "ilévia (MEL)",
-        "description": "Next departures of the ilévia network, from the Métropole Européenne de Lille open data. No account needed. Once set up, add your stops."
+        "description": "Next departures and traffic messages of the ilévia network, from the Métropole Européenne de Lille open data. No account needed. Once set up, add your stops and lines."
       }
     },
     "error": {
       "cannot_connect": "Cannot reach the MEL open data API."
     },
     "abort": {
-      "single_instance_allowed": "ilévia is already set up: add stops to it."
+      "single_instance_allowed": "ilévia is already set up: add stops or lines to it."
     }
   },
   "config_subentries": {
@@ -65,6 +65,28 @@
         "already_configured": "This stop is already a favourite: reconfigure it to change its lines.",
         "reconfigure_successful": "Lines updated."
       }
+    },
+    "line": {
+      "entry_type": "Line",
+      "initiate_flow": {
+        "user": "Follow a line"
+      },
+      "step": {
+        "user": {
+          "title": "Follow a line",
+          "description": "Counts the traffic messages published on the line: the only way to follow the metro, which has no real-time departures.",
+          "data": {
+            "line": "Line"
+          },
+          "data_description": {
+            "line": "Metro first, then tram and buses."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "This line is already followed.",
+        "cannot_connect": "Cannot reach the MEL open data API."
+      }
     }
   },
   "entity": {
@@ -86,6 +108,9 @@
       },
       "following_departure_tram": {
         "name": "{line} → {destination}, following"
+      },
+      "line_messages": {
+        "name": "Traffic messages"
       }
     }
   },

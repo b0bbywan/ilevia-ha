@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "ilévia (MEL)",
-        "description": "Prochains départs du réseau ilévia, depuis l'open data de la Métropole Européenne de Lille. Aucun compte nécessaire. Ajoutez ensuite vos arrêts."
+        "description": "Prochains départs et messages trafic du réseau ilévia, depuis l'open data de la Métropole Européenne de Lille. Aucun compte nécessaire. Ajoutez ensuite vos arrêts et vos lignes."
       }
     },
     "error": {
       "cannot_connect": "Impossible de joindre l'API open data de la MEL."
     },
     "abort": {
-      "single_instance_allowed": "ilévia est déjà configuré : ajoutez-y des arrêts."
+      "single_instance_allowed": "ilévia est déjà configuré : ajoutez-y des arrêts ou des lignes."
     }
   },
   "config_subentries": {
@@ -65,6 +65,28 @@
         "already_configured": "Cet arrêt est déjà en favori : reconfigurez-le pour changer ses lignes.",
         "reconfigure_successful": "Lignes mises à jour."
       }
+    },
+    "line": {
+      "entry_type": "Ligne",
+      "initiate_flow": {
+        "user": "Suivre une ligne"
+      },
+      "step": {
+        "user": {
+          "title": "Suivre une ligne",
+          "description": "Compte les messages trafic publiés sur la ligne : le seul moyen de suivre le métro, qui n'a pas de départs en temps réel.",
+          "data": {
+            "line": "Ligne"
+          },
+          "data_description": {
+            "line": "Le métro d'abord, puis le tram et les bus."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Cette ligne est déjà suivie.",
+        "cannot_connect": "Impossible de joindre l'API open data de la MEL."
+      }
     }
   },
   "entity": {
@@ -86,6 +108,9 @@
       },
       "following_departure_tram": {
         "name": "{line} → {destination}, départ suivant"
+      },
+      "line_messages": {
+        "name": "Messages trafic"
       }
     }
   },

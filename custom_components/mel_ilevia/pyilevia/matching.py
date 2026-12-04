@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from ._text import normalize
@@ -69,6 +69,26 @@ class StopDisruption:
 def unexpired(disruptions: Iterable[Disruption], now: datetime) -> list[Disruption]:
     """Messages still within their publication window (not necessarily in effect)."""
     return [disruption for disruption in disruptions if not disruption.is_expired(now)]
+
+
+def distinct(disruptions: Iterable[Disruption]) -> list[Disruption]:
+    """One message per target and text, the latest version, newest first.
+
+    A standing message is republished every morning under a new id, and the
+    previous copy stays published until its window ends: the same text then
+    appears twice on the same target.
+    """
+    latest: dict[tuple[str, str], Disruption] = {}
+    for disruption in disruptions:
+        key = (disruption.target, normalize(disruption.text))
+        kept = latest.get(key)
+        if kept is None or _updated(disruption) > _updated(kept):
+            latest[key] = disruption
+    return sorted(latest.values(), key=_updated, reverse=True)
+
+
+def _updated(disruption: Disruption) -> datetime:
+    return disruption.updated_at or datetime.min.replace(tzinfo=UTC)
 
 
 def for_line(disruptions: Iterable[Disruption], line_code: str) -> list[Disruption]:

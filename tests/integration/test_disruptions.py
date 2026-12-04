@@ -1,0 +1,166 @@
+"""Traffic messages of the favourite lines."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from custom_components.mel_ilevia.const import CONF_LINE, CONF_LINE_CODE, DISRUPTIONS_INTERVAL, DOMAIN, SUBENTRY_LINE
+from custom_components.mel_ilevia.pyilevia import Disruption, IleviaConnectionError, LineCatalog, Stop
+
+from .conftest import FOLLOWED, line_subentry, stop_subentry
+
+METRO = "sensor.ilevia_m1_traffic_messages"
+
+
+@pytest.fixture
+def config_entry(gare: Stop, catalog: LineCatalog) -> MockConfigEntry:
+    """Gare Lille Flandres and the metro M1."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="ilévia",
+        data={},
+        subentries_data=[stop_subentry(gare, FOLLOWED), line_subentry(catalog, "ME1")],
+    )
+
+
+def _message(line_code: str, text: str, *, modified: str = "2026-12-04T14:30:00Z", item: str = "") -> Disruption:
+    """A message published at ``modified`` (Paris time, suffixed Z like the feed) for 24 hours."""
+    expires = (dt_util.parse_datetime(modified.removesuffix("Z")) + timedelta(days=1)).isoformat()  # type: ignore[operator]
+    return Disruption.from_dict(
+        {
+            "identifiant_perturbation": item or f"test-{line_code}-{modified}",
+            "cible": f"ILEVIA:LineRef::{line_code}:LOC",
+            "type_perturbation": "Information",
+            "message": text,
+            "date_modification": modified,
+            "heure_fin_prevue": f"{expires}Z",
+        }
+    )
+
+
+async def _refresh(hass: HomeAssistant, frozen_time: Any) -> None:
+    frozen_time.tick(DISRUPTIONS_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+# ------------------------------------------------------------- favourite lines
+async def test_line_messages(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    state = hass.states.get(METRO)
+    assert state is not None
+    # Four M1 messages recorded, one expired.
+    assert state.state == "3"
+    assert state.name == "ilévia M1 Traffic messages"
+    assert state.attributes["line"] == "M1"
+    assert state.attributes["line_color"] == "#FDC41F"
+    messages = state.attributes["messages"]
+    assert [message["line"] for message in messages] == ["M1"] * 3
+    assert "INTERRUPTIONS DE LA LIGNE 1 DU METRO" in messages[0]["text"]
+    assert [message["updated"] for message in messages] == sorted((m["updated"] for m in messages), reverse=True)
+
+
+async def test_republished_message_is_counted_once(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    newest = max((d for d in disruptions if d.line_code == "ME1"), key=lambda d: d.updated_at)  # type: ignore[arg-type,return-value]
+    disruptions.append(_message("ME1", newest.message_html, modified="2026-12-04T14:00:00Z", item="copy"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO).state == "3"  # type: ignore[union-attr]
+
+
+async def test_messages_expired_since_the_poll_are_dropped(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    disruptions.append(_message("ME1", "Trafic interrompu.", modified="2026-12-03T14:00:00Z"))
+
+    async def every_message(**_: Any) -> list[Disruption]:
+        return disruptions  # expired ones included, as if they expired since the poll
+
+    mock_client.get_disruptions.side_effect = every_message
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO).state == "3"  # type: ignore[union-attr]
+
+
+async def test_messages_are_out_of_history(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    for entity_id in (METRO,):
+        entity = hass.data["entity_components"]["sensor"].get_entity(entity_id)
+        assert "messages" in entity._unrecorded_attributes
+
+
+async def test_api_down_makes_message_sensors_unavailable(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, mock_client: AsyncMock, frozen_time: Any
+) -> None:
+    mock_client.get_disruptions.side_effect = IleviaConnectionError("down")
+    await _refresh(hass, frozen_time)
+    for entity_id in (METRO,):
+        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE  # type: ignore[union-attr]
+    # Departures come from another request.
+    assert hass.states.get("sensor.gare_lille_flandres_14_wattignies_marais").state != STATE_UNAVAILABLE  # type: ignore[union-attr]
+
+
+async def test_follow_a_line(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    result = await hass.config_entries.subentries.async_init(
+        (setup_integration.entry_id, SUBENTRY_LINE), context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    labels = [option["label"] for option in result["data_schema"].schema[CONF_LINE].config["options"]]
+    # Metro first (M1 is already followed), then the tram, then buses numbered first.
+    assert labels[:4] == ["M2", "TRAM", "9", "10"]
+    assert labels.index("B1") > labels.index("852")
+
+    result = await hass.config_entries.subentries.async_configure(result["flow_id"], {CONF_LINE: "ME2"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "ilévia M2"
+    assert result["data"] == {CONF_LINE_CODE: "ME2"}
+    await hass.async_block_till_done()
+    subentry = next(s for s in setup_integration.subentries.values() if s.unique_id == "ME2")
+    assert subentry.subentry_type == SUBENTRY_LINE
+    assert hass.states.get("sensor.ilevia_m2_traffic_messages").state == "0"  # type: ignore[union-attr]
+
+
+async def test_follow_a_line_api_down(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, mock_client: AsyncMock
+) -> None:
+    mock_client.get_lines.side_effect = IleviaConnectionError("down")
+    result = await hass.config_entries.subentries.async_init(
+        (setup_integration.entry_id, SUBENTRY_LINE), context={"source": SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_connect"
+
+
+async def test_line_followed_meanwhile(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    first = await hass.config_entries.subentries.async_init(
+        (setup_integration.entry_id, SUBENTRY_LINE), context={"source": SOURCE_USER}
+    )
+    second = await hass.config_entries.subentries.async_init(
+        (setup_integration.entry_id, SUBENTRY_LINE), context={"source": SOURCE_USER}
+    )
+    await hass.config_entries.subentries.async_configure(first["flow_id"], {CONF_LINE: "ME2"})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.subentries.async_configure(second["flow_id"], {CONF_LINE: "ME2"})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_no_favourite_no_request(hass: HomeAssistant, mock_client: AsyncMock) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    mock_client.get_disruptions.assert_not_awaited()
+    assert entry.runtime_data.disruptions.update_interval is None

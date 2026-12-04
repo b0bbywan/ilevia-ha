@@ -25,14 +25,17 @@ from custom_components.mel_ilevia.const import (
     CONF_DESTINATION,
     CONF_FOLLOWED,
     CONF_LINE,
+    CONF_LINE_CODE,
     CONF_LINES,
     CONF_QUAYS,
     CONF_STOP_CODE,
     DOMAIN,
+    SUBENTRY_LINE,
     SUBENTRY_STOP,
 )
 from custom_components.mel_ilevia.pyilevia import (
     Departure,
+    Disruption,
     IleviaClient,
     Line,
     LineCatalog,
@@ -86,11 +89,28 @@ def departures() -> list[Departure]:
 
 
 @pytest.fixture
-def mock_client(catalog: LineCatalog, departures: list[Departure], stops: list[Stop]) -> Generator[AsyncMock]:
-    """An IleviaClient answering like the live API did when the fixtures were recorded."""
+def disruptions() -> list[Disruption]:
+    """Every recorded traffic message, expired ones included."""
+    return [Disruption.from_dict(row) for row in _properties("disruptions.json")]
+
+
+@pytest.fixture
+def mock_client(
+    catalog: LineCatalog, departures: list[Departure], stops: list[Stop], disruptions: list[Disruption]
+) -> Generator[AsyncMock]:
+    """An IleviaClient answering like the live API did when the fixtures were recorded.
+
+    ``disruptions`` is served live: tests may change the list.
+    """
     client = AsyncMock(spec=IleviaClient)
     client.get_lines.return_value = catalog
     client.search_stops.return_value = stops
+
+    async def get_disruptions(*, now: datetime | None = None, include_expired: bool = False) -> list[Disruption]:
+        reference = now or dt_util.utcnow()
+        return [d for d in disruptions if include_expired or not d.is_expired(reference)]
+
+    client.get_disruptions.side_effect = get_disruptions
 
     async def get_departures(quays: Iterable[str], *, now: datetime | None = None) -> list[Departure]:
         wanted = set(quays)
@@ -116,6 +136,18 @@ def stop_subentry(stop: Stop, followed: list[tuple[str, str]]) -> ConfigSubentry
         subentry_type=SUBENTRY_STOP,
         title=stop.name,
         unique_id=stop.code,
+    )
+
+
+def line_subentry(catalog: LineCatalog, code: str) -> ConfigSubentryData:
+    """A favourite line subentry, by internal code."""
+    line = catalog.get(code)
+    assert line is not None
+    return ConfigSubentryData(
+        data={CONF_LINE_CODE: code},
+        subentry_type=SUBENTRY_LINE,
+        title=f"ilévia {line.public_code}",
+        unique_id=code,
     )
 
 
