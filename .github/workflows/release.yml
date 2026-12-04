@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-alpha.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Detect prerelease
+      id: tag
+      run: |
+        TAG="${{ github.ref_name }}"
+        if [[ "$TAG" =~ -(alpha|beta|rc)\. ]]; then
+          echo "prerelease=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "prerelease=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Check manifest version
+      run: |
+        VERSION=$(jq -r .version custom_components/mel_ilevia/manifest.json)
+        if [ "$VERSION" != "${{ github.ref_name }}" ]; then
+          echo "manifest.json version ($VERSION) does not match tag ${{ github.ref_name }}" >&2
+          exit 1
+        fi
+
+    - name: Build release notes
+      id: notes
+      run: |
+        TAG="${{ github.ref_name }}"
+
+        # Last stable tag: x.y.z only, excluding current tag
+        LAST_STABLE=$(git tag --sort=-version:refname \
+          | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+          | grep -v "^${TAG}$" \
+          | head -1)
+
+        RANGE="${LAST_STABLE:+${LAST_STABLE}..}HEAD"
+        NOTES=$(git log "$RANGE" --pretty=format:"- %s" --no-merges)
+
+        {
+          echo "content<<EOF"
+          echo "$NOTES"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    # The embedded pyilevia ships inside the zip; its lint config does not.
+    - name: Build release zip
+      run: |
+        cd custom_components/mel_ilevia
+        zip -r "$GITHUB_WORKSPACE/mel_ilevia.zip" . \
+          -x "*/__pycache__/*" "*.pyc" "pyilevia/ruff.toml"
+
+    - name: Create GitHub release
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: ${{ github.ref_name }}
+        prerelease: ${{ steps.tag.outputs.prerelease }}
+        body: ${{ steps.notes.outputs.content }}
+        files: mel_ilevia.zip
