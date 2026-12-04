@@ -1,6 +1,7 @@
 """Sensors: next departures of the followed pairs, traffic messages of the favourites.
 
-- a favourite stop: next (and following) departure per followed line + destination pair;
+- a favourite stop: next (and following) departure per followed line + destination
+  pair, and the messages saying the stop is closed or moved;
 - a favourite line: its traffic messages.
 
 Message counts are published messages, not necessarily in effect: the feed has
@@ -39,7 +40,7 @@ from .coordinator import (
     stop_subentries,
 )
 from .entity import IleviaFavouriteEntity
-from .pyilevia import Departure, Disruption, LineCatalog, TransportMode, destination_key, upcoming
+from .pyilevia import Departure, Disruption, LineCatalog, StopDisruption, TransportMode, destination_key, upcoming
 
 # Everything goes through the coordinator.
 PARALLEL_UPDATES = 0
@@ -128,6 +129,7 @@ async def async_setup_entry(
             for pair in followed_pairs(subentry)
             for description in _descriptions(_mode(runtime.lines, pair.line))
         ]
+        sensors.append(IleviaStopClosuresSensor(runtime.disruptions, subentry, runtime.lines))
         add(sensors, subentry)
     for subentry in line_subentries(entry):
         add([IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)], subentry)
@@ -281,4 +283,38 @@ class IleviaLineMessagesSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinato
             "line": self._line.public_code if self._line else self._code,
             "line_color": self._line.color if self._line else None,
             "messages": [_message(message, self._lines) for message in self._messages()],
+        }
+
+
+class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
+    """How many messages say a favourite stop is closed or moved; the texts as attributes."""
+
+    _attr_translation_key = "stop_closures"
+    _unrecorded_attributes = frozenset({"messages"})
+
+    def __init__(self, coordinator: IleviaDisruptionsCoordinator, subentry: ConfigSubentry, lines: LineCatalog) -> None:
+        super().__init__(coordinator, subentry)
+        self._subentry_id = subentry.subentry_id
+        self._lines = lines
+        self._attr_unique_id = f"{subentry.subentry_id}_stop_closures"
+
+    def _closures(self) -> list[StopDisruption]:
+        data = self.coordinator.data
+        now = dt_util.utcnow()
+        closures = data.closures.get(self._subentry_id, []) if data else []
+        return [closure for closure in closures if not closure.disruption.is_expired(now)]
+
+    @property
+    @override
+    def native_value(self) -> int:
+        return len(self._closures())
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "messages": [
+                {**_message(closure.disruption, self._lines), "source": closure.source.value}
+                for closure in self._closures()
+            ]
         }

@@ -111,6 +111,9 @@
       },
       "line_messages": {
         "name": "Messages trafic"
+      },
+      "stop_closures": {
+        "name": "Messages de fermeture"
       }
     }
   },

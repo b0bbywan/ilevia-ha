@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import override
@@ -12,6 +13,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     CONF_QUAYS,
+    CONF_STOP_CODE,
     DEPARTURES_INTERVAL,
     DISRUPTIONS_INTERVAL,
     DOMAIN,
@@ -25,7 +27,10 @@ from .pyilevia import (
     IleviaClient,
     IleviaError,
     LineCatalog,
+    Stop,
+    StopDisruption,
     distinct,
+    for_stop,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,20 +105,34 @@ class IleviaDeparturesCoordinator(DataUpdateCoordinator[list[Departure]]):
 
 @dataclass(frozen=True)
 class IleviaDisruptions:
-    """The traffic messages published now."""
+    """The traffic messages published now, and those closing each favourite stop."""
 
     # Whole network, one per line and text, newest first (a dozen messages).
     messages: list[Disruption] = field(default_factory=list)
+    # By stop subentry id.
+    closures: dict[str, list[StopDisruption]] = field(default_factory=dict)
 
 
 class IleviaDisruptionsCoordinator(DataUpdateCoordinator[IleviaDisruptions]):
-    """Fetches the traffic messages of the whole network (a dozen), for the favourite lines."""
+    """Fetches the traffic messages and finds the favourite stops they close.
+
+    Finding a closed stop in a message needs the stop (its quays and lines,
+    fetched once) and the names of the other stops on the lines of the
+    messages, so that "GARE" is not found in "Gare Lille Flandres": those are
+    fetched again only when the set of lines with messages changes.
+    """
 
     config_entry: IleviaConfigEntry
 
     def __init__(self, hass: HomeAssistant, config_entry: IleviaConfigEntry, client: IleviaClient) -> None:
         self.client = client
-        self.active = bool(line_subentries(config_entry))
+        self._stop_codes = {
+            subentry.subentry_id: subentry.data[CONF_STOP_CODE] for subentry in stop_subentries(config_entry)
+        }
+        self.active = bool(self._stop_codes or line_subentries(config_entry))
+        self._stops: dict[str, Stop] | None = None
+        self._known_lines: frozenset[str] = frozenset()
+        self._known_names: tuple[str, ...] = ()
         super().__init__(
             hass,
             _LOGGER,
@@ -128,6 +147,28 @@ class IleviaDisruptionsCoordinator(DataUpdateCoordinator[IleviaDisruptions]):
         if not self.active:
             return IleviaDisruptions()
         try:
-            return IleviaDisruptions(messages=distinct(await self.client.get_disruptions()))
+            messages = distinct(await self.client.get_disruptions())
+            return IleviaDisruptions(messages=messages, closures=await self._closures(messages))
         except IleviaError as err:
             raise _update_failed(err) from err
+
+    async def _closures(self, messages: list[Disruption]) -> dict[str, list[StopDisruption]]:
+        stops = await self._favourite_stops()
+        serving = {code for stop in stops.values() for code in stop.line_codes}
+        lines = frozenset(message.line_code for message in messages if message.line_code in serving)
+        if lines != self._known_lines:
+            self._known_names = tuple(stop.name for stop in await self.client.get_stops_on_lines(lines))
+            self._known_lines = lines
+        return {
+            subentry_id: for_stop(messages, stops[code], known_names=self._known_names)
+            for subentry_id, code in self._stop_codes.items()
+            if code in stops
+        }
+
+    async def _favourite_stops(self) -> dict[str, Stop]:
+        if self._stops is None:
+            codes = sorted(set(self._stop_codes.values()))
+            found = await asyncio.gather(*(self.client.get_stop(code) for code in codes))
+            # A stop gone from the referential keeps its departures but cannot be matched.
+            self._stops = {stop.code: stop for stop in found if stop is not None}
+        return self._stops

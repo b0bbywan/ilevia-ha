@@ -1,4 +1,4 @@
-"""Traffic messages of the favourite lines."""
+"""Traffic messages: favourite lines, closed favourite stops."""
 
 from __future__ import annotations
 
@@ -15,11 +15,12 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.mel_ilevia.const import CONF_LINE, CONF_LINE_CODE, DISRUPTIONS_INTERVAL, DOMAIN, SUBENTRY_LINE
-from custom_components.mel_ilevia.pyilevia import Disruption, IleviaConnectionError, LineCatalog, Stop
+from custom_components.mel_ilevia.pyilevia import Disruption, IleviaConnectionError, LineCatalog, Quay, Stop
 
 from .conftest import FOLLOWED, line_subentry, stop_subentry
 
 METRO = "sensor.ilevia_m1_traffic_messages"
+CLOSURES = "sensor.gare_lille_flandres_closure_messages"
 
 
 @pytest.fixture
@@ -96,7 +97,7 @@ async def test_messages_expired_since_the_poll_are_dropped(
 
 
 async def test_messages_are_out_of_history(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
-    for entity_id in (METRO,):
+    for entity_id in (METRO, CLOSURES):
         entity = hass.data["entity_components"]["sensor"].get_entity(entity_id)
         assert "messages" in entity._unrecorded_attributes
 
@@ -106,7 +107,7 @@ async def test_api_down_makes_message_sensors_unavailable(
 ) -> None:
     mock_client.get_disruptions.side_effect = IleviaConnectionError("down")
     await _refresh(hass, frozen_time)
-    for entity_id in (METRO,):
+    for entity_id in (METRO, CLOSURES):
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE  # type: ignore[union-attr]
     # Departures come from another request.
     assert hass.states.get("sensor.gare_lille_flandres_14_wattignies_marais").state != STATE_UNAVAILABLE  # type: ignore[union-attr]
@@ -164,3 +165,61 @@ async def test_no_favourite_no_request(hass: HomeAssistant, mock_client: AsyncMo
     await hass.async_block_till_done()
     mock_client.get_disruptions.assert_not_awaited()
     assert entry.runtime_data.disruptions.update_interval is None
+
+
+# ------------------------------------------------------- closed favourite stops
+async def test_no_closure_in_the_recorded_messages(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    # "L'arrêt Rihour n'est pas desservi et reporté à la Gare Lille Flandres": the replacement stop.
+    state = hass.states.get(CLOSURES)
+    assert state is not None
+    assert state.state == "0"
+    assert state.attributes["messages"] == []
+
+
+async def test_closed_stop(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, disruptions: list[Disruption], frozen_time: Any
+) -> None:
+    disruptions.append(_message("14", "En raison de travaux, l'arrêt Gare Lille Flandres n'est pas desservi."))
+    await _refresh(hass, frozen_time)
+    state = hass.states.get(CLOSURES)
+    assert state.state == "1"  # type: ignore[union-attr]
+    [message] = state.attributes["messages"]  # type: ignore[union-attr]
+    assert message["line"] == "14"
+    assert message["source"] == "text"
+    assert message["text"].startswith("En raison de travaux")
+
+
+async def test_stop_named_like_part_of_another(
+    hass: HomeAssistant, mock_client: AsyncMock, stops: list[Stop], disruptions: list[Disruption]
+) -> None:
+    """A stop called "GARE" is not closed by a message closing Gare Lille Flandres on its line."""
+    quay = {"code_arret_commercial": "999", "code_arret_physique": "GAR001", "nom_commercial_arret": "GARE"}
+    gare = Stop.group([Quay.from_dict({**quay, "code_ligne": "14"})])[0]
+    stops.append(gare)
+    disruptions.append(_message("14", "L'arrêt Gare Lille Flandres n'est pas desservi."))
+    entry = MockConfigEntry(domain=DOMAIN, data={}, subentries_data=[stop_subentry(gare, [("14", "X")])])
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.gare_closure_messages").state == "0"  # type: ignore[union-attr]
+
+
+async def test_stops_fetched_once_and_names_when_lines_change(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    frozen_time: Any,
+) -> None:
+    mock_client.get_stop.assert_awaited_once()
+    # Lines with messages serving Gare Lille Flandres: the tram (71) and 86.
+    mock_client.get_stops_on_lines.assert_awaited_once_with(frozenset({"71", "86"}))
+
+    await _refresh(hass, frozen_time)
+    assert mock_client.get_stops_on_lines.await_count == 1
+
+    disruptions.append(_message("14", "Ligne 14 : arrêt Gare Lille Flandres déplacé."))
+    await _refresh(hass, frozen_time)
+    assert mock_client.get_stops_on_lines.await_count == 2
+    mock_client.get_stops_on_lines.assert_awaited_with(frozenset({"14", "71", "86"}))
+    mock_client.get_stop.assert_awaited_once()
