@@ -1,0 +1,102 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**ilevia-ha** is a Home Assistant custom integration (domain `mel_ilevia`, HACS) for the ilévia public
+transport network of the Métropole Européenne de Lille: next departures at favourite stops and traffic
+disruptions. It reads the MEL open data OGC API Features (`dsp_ilevia:*` collections), no API key.
+Modelled on [odio-ha](https://github.com/b0bbywan/odio-ha) (runtime_data, base entity, quality scale, CI).
+
+Plan: https://claude.ai/artifact/Lw7iNhEgq69dhSY9PxM6hM — milestones M0 (repo + pyilevia, done),
+M1 favourite stops (config subentries, departures coordinator, timestamp sensors), M2 disruptions,
+M3 Silver → Gold polish. Out of scope for now: V'Lille, park-and-ride, repair issues.
+
+## Commands
+
+```bash
+uv venv --python 3.14 && uv pip install --group dev   # add --system-certs behind a TLS-inspecting proxy
+.venv/bin/pytest                                      # all tests
+.venv/bin/pytest tests/pyilevia/test_matching.py      # one file
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
+.venv/bin/mypy .
+python scripts/record_fixtures.py                     # re-record real API payloads into tests/pyilevia/fixtures
+```
+
+## Architecture
+
+### Embedded library: `custom_components/mel_ilevia/pyilevia/`
+
+The API client lives inside the integration (no PyPI release yet) but **must stay extractable**:
+
+- no `homeassistant` / `custom_components` import and no `..` relative import — enforced by
+  `pyilevia/ruff.toml` (TID251/TID252) and `tests/pyilevia/test_independence.py`;
+- relative imports inside the package; only third-party dependency: `aiohttp` (provided by HA), so
+  `manifest.json` keeps `requirements: []`;
+- session injected (`IleviaClient(async_get_clientsession(hass))`), never created by the integration;
+- the integration imports only the public API (`from .pyilevia import ...`), never `_private` modules.
+
+Extraction later: `git subtree split` the folder into a `pyilevia` repo, add a `pyproject.toml`, replace
+`.pyilevia` imports with `pyilevia`, add the requirement. The tests already import `pyilevia` top-level
+(pytest `pythonpath` includes `custom_components/mel_ilevia`), so they move unchanged. Integration
+tests, in contrast, must import it as `custom_components.mel_ilevia.pyilevia` (one module identity per
+test process, or `isinstance`/`except` checks break).
+
+Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `get_departures`,
+`get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py`
+(disruption ↔ line / stop), `_ogc.py` (CQL, pagination via `next` links, error mapping), `_time.py`,
+`_text.py` (HTML → text, `normalize` for name comparison), `errors.py`
+(`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
+
+### API quirks (all verified live, all handled in pyilevia)
+
+- **Timestamps** are Paris wall-clock times wrongly suffixed `Z`. `_time.parse_local_datetime` drops the
+  `Z` and applies `Europe/Paris`; departures prefer `cle_tri`, whose trailing timestamp has the true offset.
+- **Two line code systems**: `prochains_passages.code_ligne` is the *public* code (`TRAM`, `L5`);
+  `perturbations` and `physical_stop` use the *internal* code (`71`, `ME1` = metro M1, `RME1` = relay bus B1).
+  `LineCatalog` (from `couleurs_lignes`, one-to-one) maps them. `Departure.line` is public,
+  `Disruption.line_code` / `Quay.line_codes` are internal.
+- `physical_stop.code_ligne` is a **comma-separated list**. One row per quay; quays group into commercial
+  stops by `code_arret_commercial` (up to 14 quays). **No metro quays** in the referential.
+- A quay serves several lines *and directions*: a followed pair is line + destination (`sens_ligne`), not a quay.
+  Destinations exist only in live departures (no referential).
+- Departure station names are abbreviated ("CLEMENCEAU HIPP."): join departures to stops by quay code.
+- Departures already gone and disruptions past `heure_fin_prevue` linger in the feeds: filtered client-side.
+  Departures also go stale between polls: entities re-apply `upcoming(departures, now)` when they render.
+- **Disruptions have no period**: `heure_fin_prevue` is always `date_modification` + 24 h, a rolling publication
+  window (`Disruption.expires_at`), not the disruption's end; every message is type `Information`, many announce
+  future or conditional changes ("les dimanches 6 et 13", "en cas d'activation"). Published ≠ in effect. No open
+  source does better (no SIRI-SX / GTFS-RT Alerts for ilévia; MobiLille's backend is undocumented, no terms).
+- `ILIKE` folds case but not accents: `search_stops` filters on `strStripAccents(nom_commercial_arret)`
+  (GeoServer function, verified live), then keeps names holding every normalised word. It refuses queries under
+  3 letters/digits (`IleviaQueryTooShortError`) and over 500 matched quays (`IleviaTooManyResultsError`).
+- Without `limit`, the API returns whole collections (2 MB for `physical_stop`): always filter.
+- No metro real-time, no theoretical timetable (no delay), GTFS-RT feed unusable (buses only, no names).
+
+### Stop disruptions (`matching.py`)
+
+Disruptions target lines (`LineRef`); skipped/moved stops are only in the message text. `for_stop` matches
+first on a stop target (`StopPointRef`/`StopAreaRef` with a quay or commercial code), then on text, only for
+messages about lines serving the stop: the stop name followed in the same sentence by a closure phrase
+("non desservi", "report", "supprimé", "est fermé", "déplacé"...) or preceded by one ("ne dessert pas
+l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and never matches, nor does a
+name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from
+`get_stops_on_lines`). Each match carries `MatchSource.TARGET` / `TEXT`. Test new phrasings against real messages in `test_matching.py`.
+
+## Testing
+
+- `tests/pyilevia/`: library tests on payloads recorded from the live API (`fixtures/`, refreshed with
+  `scripts/record_fixtures.py`), served by a fake aiohttp OGC server (`conftest.py`: `fake_api.respond`,
+  `fake_api.queries`). The fake does not apply CQL filters: feed it what the server would answer.
+  Time-dependent tests use the `recorded_at` fixture (update it when re-recording).
+- `tests/integration/`: Home Assistant side (packaging checks for now).
+
+CI (`.github/workflows/ci.yml`): ruff, then mypy + pytest on Python 3.14 against HA pinned (dev group),
+min (`hacs.json`), latest and beta. `validate.yml`: HACS + hassfest. `release.yml`: on tag, runs the CI
+workflow first, checks the manifest version and zips `custom_components/mel_ilevia` (pyilevia included).
+
+Brand icon (`custom_components/mel_ilevia/brand/icon.png` 256 px, `icon@2x.png` 512 px): the official ilévia app
+icon exactly as the App Store serves it (app id 429143032, Keolis Lille Métropole). The ilevia.fr legal notice
+allows intact reproduction with the source cited (README) but forbids any adaptation without written consent:
+never crop, trim, recolour or redraw it; if a takedown is requested, replace it with a neutral icon.
