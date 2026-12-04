@@ -25,6 +25,13 @@
           "0": "mdi:check-circle-outline",
           "1": "mdi:alert-circle-outline"
         }
+      },
+      "stop_closures": {
+        "default": "mdi:sign-direction-remove",
+        "range": {
+          "0": "mdi:sign-direction",
+          "1": "mdi:sign-direction-remove"
+        }
       }
     }
   }

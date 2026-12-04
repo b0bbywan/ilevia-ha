@@ -106,10 +106,19 @@ def mock_client(
     client.get_lines.return_value = catalog
     client.search_stops.return_value = stops
 
+    async def get_stop(code: str) -> Stop | None:
+        return next((stop for stop in stops if stop.code == code), None)
+
+    async def get_stops_on_lines(line_codes: Iterable[str]) -> list[Stop]:
+        wanted = set(line_codes)
+        return [stop for stop in stops if wanted & set(stop.line_codes)]
+
     async def get_disruptions(*, now: datetime | None = None, include_expired: bool = False) -> list[Disruption]:
         reference = now or dt_util.utcnow()
         return [d for d in disruptions if include_expired or not d.is_expired(reference)]
 
+    client.get_stop.side_effect = get_stop
+    client.get_stops_on_lines.side_effect = get_stops_on_lines
     client.get_disruptions.side_effect = get_disruptions
 
     async def get_departures(quays: Iterable[str], *, now: datetime | None = None) -> list[Departure]:
