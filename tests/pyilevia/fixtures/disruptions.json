@@ -1,0 +1,175 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "perturbations.72953025",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953025,
+    "identifiant_perturbation": "ILEVIA:Item::553fd408-c17d-453e-b74b-66063a8406dc:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-04T05:00:00.028Z",
+    "cible": "ILEVIA:LineRef::RME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::bd3d05d3-0d9b-47f7-963b-89d10d922d07:LOC",
+    "message": "<b>🚧 LORS DES INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧</b> ​<br/> ​<br/>👉 L'arrêt <b>Rihour </b>n'est pas desservi et reporté à la Gare Lille Flandres. <br/> ​<br/>ℹ Retrouvez l’ensemble des informations, y compris l'emplacement et les horaires de passage des bus relais, sur la page dédiée de notre site internet en cliquant <a href=\"https://www.ilevia.fr/cms/actualite/travaux-metro-m1\" target=\"_blank\">[ici]</a>",
+    "date_modification": "2026-12-03T05:00:00.138Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953027",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953027,
+    "identifiant_perturbation": "ILEVIA:Item::69464ccc-bb51-4500-babf-12ca7bb4966a:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-04T04:45:00.019Z",
+    "cible": "ILEVIA:LineRef::ME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::2b090c4f-6ec8-433d-8540-50a1adba9bc2:LOC",
+    "message": "<b>🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧</b>​<br/>​<b> 📅 la ligne 1 du métro ne circulera pas :</b>​<br/>​<b>Les dimanches 6 et 13  décembre</b>​<br/>► interruption uniquement de 22h30 à la fin de service.​<br/>ℹ Retrouvez l’ensemble des informations, y compris l'emplacement et les horaires de passage des bus relais, sur la page dédiée de notre site internet en cliquant <a href=\"https://www.ilevia.fr/cms/actualite/travaux-metro-m1\" target=\"_blank\">[ici]</a>​",
+    "date_modification": "2026-12-03T04:45:00.051Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953029",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953029,
+    "identifiant_perturbation": "ILEVIA:Item::857da2da-3b7e-4eac-9f0d-109c8f2eb5f2:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-04T21:24:30.458Z",
+    "cible": "ILEVIA:LineRef::ME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::87384741-7a2c-4237-a4cc-a846c40f6398:LOC",
+    "message": "ℹ En complément des bus relais mis à votre disposition, vous pouvez également emprunter les solutions alternatives suivantes :► Gare Lille Flandres ↔ Villeneuve-d’Ascq Hôtel de Ville : métro ligne 2 jusqu’à Mons Sart, puis ligne 13► Fives ↔ Pont de Bois : ligne 13► Fives ↔ Villeneuve-d’Ascq Hôtel de Ville : ligne 13► Pont de Bois ↔ Villeneuve-d’Ascq Hôtel de Ville : lignes 13, 32 ou Corolle 3► Porte des Postes ↔ République Beaux-Arts : Citadine 1 ou Liane 5► République – Beaux-Arts ↔ Villeneuve-d’Ascq Hôtel de Ville : ligne 18► CHU Eurasanté ↔ Villeneuve-d’Ascq Hôtel de Ville : Corolle 1► CHU Eurasanté ↔ Porte des Postes : Citadine 1 ou Liane 92. Vous trouverez à Porte des Postes des correspondances pour rejoindre la gare Lille Flandres.► CHU Eurasanté ↔ République – Beaux-Arts : Citadine 2► CHU Oscar Lambret ↔ Gare Lille Flandres : ligne 10 avec correspondance métro ligne 2 à la station Lomme Lambersart Arthur Notebart",
+    "date_modification": "2026-12-03T21:24:30.474Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953031",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953031,
+    "identifiant_perturbation": "ILEVIA:Item::c05d68f4-bb5c-4c3b-a43d-3675ac591e51:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-04T21:07:38.005Z",
+    "cible": "ILEVIA:LineRef::ME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::30ac84f2-3f9c-408a-93bb-129c47ebb2cd:LOC",
+    "message": "En cas d'activation, les Bus Relais Métro ne desservent pas la station : <br/>► Rihour => report à Gare Lille Flandres ou à République Beaux Arts.",
+    "date_modification": "2026-12-03T21:07:38.052Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953032",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953032,
+    "identifiant_perturbation": "ILEVIA:Item::d10ab5de-8127-47e2-ae97-ba9a19aa92dd:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T04:45:00.005Z",
+    "cible": "ILEVIA:LineRef::ME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::00e1ba30-b0e8-4496-aaa4-58d62689b1b2:LOC",
+    "message": "<b>🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧</b>​<br/>​<b> 📅 la ligne 1 du métro ne circulera pas :</b>​<br/>​<b>Les dimanches 6 et 13  décembre</b>​<br/>► interruption uniquement de 22h30 à la fin de service.​<br/>ℹ Retrouvez l’ensemble des informations, y compris l'emplacement et les horaires de passage des bus relais, sur la page dédiée de notre site internet en cliquant <a href=\"https://www.ilevia.fr/cms/actualite/travaux-metro-m1\" target=\"_blank\">[ici]</a>​",
+    "date_modification": "2026-12-04T04:45:00.036Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953033",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953033,
+    "identifiant_perturbation": "ILEVIA:Item::156c7528-5336-481f-9d28-2bd4da7a0b58:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T05:00:00.027Z",
+    "cible": "ILEVIA:LineRef::RME1:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::4a033988-96bc-4f62-943d-0144087fea1d:LOC",
+    "message": "<b>🚧 LORS DES INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧</b> ​<br/> ​<br/>👉 L'arrêt <b>Rihour </b>n'est pas desservi et reporté à la Gare Lille Flandres. <br/> ​<br/>ℹ Retrouvez l’ensemble des informations, y compris l'emplacement et les horaires de passage des bus relais, sur la page dédiée de notre site internet en cliquant <a href=\"https://www.ilevia.fr/cms/actualite/travaux-metro-m1\" target=\"_blank\">[ici]</a>",
+    "date_modification": "2026-12-04T05:00:00.090Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953034",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953034,
+    "identifiant_perturbation": "ILEVIA:Item::79c6bca8-0c7f-4179-9402-f35e98231663:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T04:00:00.031Z",
+    "cible": "ILEVIA:LineRef::82:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::68d8377d-90d6-4e77-942a-a56c748c401e:LOC",
+    "message": "Ce vendredi 4/12, le départ suivant n'est pas réalisé :▶De Wervicq Curie vers Armentières J. Rostand : 06h55.",
+    "date_modification": "2026-12-04T04:00:00.078Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953035",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953035,
+    "identifiant_perturbation": "ILEVIA:Item::065ac5c1-19f3-4d1b-8dd0-4035c2b473b6:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T04:00:00.015Z",
+    "cible": "ILEVIA:LineRef::71:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::634a4a40-3bfc-415a-a7e8-b70926bca192:LOC",
+    "message": "Du 30 novembre au 14 décembre, dans le cadre des travaux de renouvellement des armoires techniques du tramway, l'ensemble des équipements du quai direction Lille de la station Villa Cavrois sont temporairement indisponibles : distributeurs automatiques de titres, valideurs, borne d'appel et écrans d'information voyageurs. La station reste toutefois desservie.​Nous vous invitons à anticiper l'achat ou le rechargement de votre titre de transport avant votre déplacement.",
+    "date_modification": "2026-12-04T04:00:00.062Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953036",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953036,
+    "identifiant_perturbation": "ILEVIA:Item::f1b254d0-03e7-40f5-b0b6-e3456b041bd8:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T04:00:00.047Z",
+    "cible": "ILEVIA:LineRef::86:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::ce620dfa-6703-4048-bc66-139d3d3babfe:LOC",
+    "message": "Ce vendredi 4/12, le départ suivant n'est pas réalisé :▶ de Gare Lille Europe vers Comines Gare : 07h00",
+    "date_modification": "2026-12-04T04:00:00.078Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953037",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953037,
+    "identifiant_perturbation": "ILEVIA:Item::b5a38701-9323-4a13-80dc-98e4950bb10a:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T09:27:16.810Z",
+    "cible": "ILEVIA:LineRef::72:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::cebed4d7-4cb6-4b9a-b84f-f3a9c37b3c30:LOC",
+    "message": "Le lundi 07 décembre, en raison de travaux, le départ suivant n'est pas réalisé :▶ Leers Centre Commercial vers 4 Cantons Stade P. Mauroy : 20h15.Dernier départ avancé à 19h18.",
+    "date_modification": "2026-12-04T09:27:16.841Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "perturbations.72953038",
+   "geometry": null,
+   "properties": {
+    "objectid": 72953038,
+    "identifiant_perturbation": "ILEVIA:Item::1ffbbdd7-d5d5-4f56-bbcb-6ce8fc07cd73:LOC",
+    "type_perturbation": "Information",
+    "heure_fin_prevue": "2026-12-05T11:00:30.124Z",
+    "cible": "ILEVIA:LineRef::71:LOC",
+    "identifiant_message": "ILEVIA:InfoMessage::5a816be1-f921-4d31-85e2-4d61c845e8f2:LOC",
+    "message": "Ce 04/12,le départ suivant n'est pas réalisé-Roubaix vers Lille : 11h04",
+    "date_modification": "2026-12-04T11:00:30.171Z"
+   }
+  }
+ ],
+ "totalFeatures": 11,
+ "numberMatched": 11,
+ "numberReturned": 11,
+ "timeStamp": "2026-12-04T13:47:48.163Z",
+ "crs": null
+}

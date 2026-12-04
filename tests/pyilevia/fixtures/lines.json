@@ -1,0 +1,370 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.349",
+   "geometry": null,
+   "properties": {
+    "objectid": 349,
+    "code_ligne": "10",
+    "code_ligne_public": "10",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "52AE32",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r82g174b50",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.374",
+   "geometry": null,
+   "properties": {
+    "objectid": 374,
+    "code_ligne": "9",
+    "code_ligne_public": "9",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "AFCA0B",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r175g202b11",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.398",
+   "geometry": null,
+   "properties": {
+    "objectid": 398,
+    "code_ligne": "L1",
+    "code_ligne_public": "L1",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "27348B",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r39g52b139",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.400",
+   "geometry": null,
+   "properties": {
+    "objectid": 400,
+    "code_ligne": "L90",
+    "code_ligne_public": "L90",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "00A6E2",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g166b226",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.403",
+   "geometry": null,
+   "properties": {
+    "objectid": 403,
+    "code_ligne": "L5",
+    "code_ligne_public": "L5",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "307BBF",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r48g123b191",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.407",
+   "geometry": null,
+   "properties": {
+    "objectid": 407,
+    "code_ligne": "52",
+    "code_ligne_public": "52",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "005321",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g83b33",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.419",
+   "geometry": null,
+   "properties": {
+    "objectid": 419,
+    "code_ligne": "71",
+    "code_ligne_public": "TRAM",
+    "mode_transport": "TRAMWAY",
+    "couleur_fond_hexadecimal": "009FE3",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g159b227",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.425",
+   "geometry": null,
+   "properties": {
+    "objectid": 425,
+    "code_ligne": "ME1",
+    "code_ligne_public": "M1",
+    "mode_transport": "METRO",
+    "couleur_fond_hexadecimal": "FDC41F",
+    "couleur_texte_hexadecimal": "000000",
+    "couleur_fond_rgb": "r253g196b31",
+    "couleur_texte_rgb": "r0g0b0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.427",
+   "geometry": null,
+   "properties": {
+    "objectid": 427,
+    "code_ligne": "14",
+    "code_ligne_public": "14",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "005321",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g83b33",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.432",
+   "geometry": null,
+   "properties": {
+    "objectid": 432,
+    "code_ligne": "L91",
+    "code_ligne_public": "L91",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "27348B",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r39g52b139",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.451",
+   "geometry": null,
+   "properties": {
+    "objectid": 451,
+    "code_ligne": "N1",
+    "code_ligne_public": "N1",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "3A2757",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r58g39b87",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.456",
+   "geometry": null,
+   "properties": {
+    "objectid": 456,
+    "code_ligne": "86",
+    "code_ligne_public": "86",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "005321",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g83b33",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.474",
+   "geometry": null,
+   "properties": {
+    "objectid": 474,
+    "code_ligne": "51",
+    "code_ligne_public": "51",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "867F34",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r134g127b52",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.492",
+   "geometry": null,
+   "properties": {
+    "objectid": 492,
+    "code_ligne": "88",
+    "code_ligne_public": "88",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "867F34",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r134g127b52",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.524",
+   "geometry": null,
+   "properties": {
+    "objectid": 524,
+    "code_ligne": "RME1",
+    "code_ligne_public": "B1",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "FDC41F",
+    "couleur_texte_hexadecimal": "000000",
+    "couleur_fond_rgb": "r253g196b31",
+    "couleur_texte_rgb": "r0g0b0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.525",
+   "geometry": null,
+   "properties": {
+    "objectid": 525,
+    "code_ligne": "RME2",
+    "code_ligne_public": "B2",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "E40314",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r228g3b20",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.565",
+   "geometry": null,
+   "properties": {
+    "objectid": 565,
+    "code_ligne": "82",
+    "code_ligne_public": "82",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "008C3C",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g140b60",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.574",
+   "geometry": null,
+   "properties": {
+    "objectid": 574,
+    "code_ligne": "ME2",
+    "code_ligne_public": "M2",
+    "mode_transport": "METRO",
+    "couleur_fond_hexadecimal": "E30613",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r227g6b19",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.577",
+   "geometry": null,
+   "properties": {
+    "objectid": 577,
+    "code_ligne": "50",
+    "code_ligne_public": "50",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "008C3C",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g140b60",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.585",
+   "geometry": null,
+   "properties": {
+    "objectid": 585,
+    "code_ligne": "852",
+    "code_ligne_public": "852",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "F39200",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r243g146b0",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.586",
+   "geometry": null,
+   "properties": {
+    "objectid": 586,
+    "code_ligne": "72",
+    "code_ligne_public": "72",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "005321",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g83b33",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.655",
+   "geometry": null,
+   "properties": {
+    "objectid": 655,
+    "code_ligne": "E5",
+    "code_ligne_public": "E5",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "EE7203",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r238g114b3",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.670",
+   "geometry": null,
+   "properties": {
+    "objectid": 670,
+    "code_ligne": "L9",
+    "code_ligne_public": "L9",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "00A6E2",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r0g166b226",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "couleurs_lignes.671",
+   "geometry": null,
+   "properties": {
+    "objectid": 671,
+    "code_ligne": "E1",
+    "code_ligne_public": "E1",
+    "mode_transport": "BUS",
+    "couleur_fond_hexadecimal": "EE7203",
+    "couleur_texte_hexadecimal": "FFFFFF",
+    "couleur_fond_rgb": "r238g114b3",
+    "couleur_texte_rgb": "r255g255b255"
+   }
+  }
+ ],
+ "totalFeatures": 24,
+ "numberMatched": 24,
+ "numberReturned": 24,
+ "timeStamp": "2026-12-04T13:47:46.954Z",
+ "crs": null
+}

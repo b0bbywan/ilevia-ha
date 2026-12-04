@@ -1,0 +1,591 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "physical_stop.5314",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.11599,
+     50.62517
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 5314,
+    "code_arret_commercial": "492",
+    "code_arret_physique": "LZN199",
+    "nom_court": "SQUARE FLANDRES",
+    "nom_commercial_arret": "SQUARE FLANDRES",
+    "adresse": "AU DROIT DU N° 301",
+    "rue": "ROGER SALENGRO",
+    "type_voirie": "RUE",
+    "commune": "Hellemmes-Lille",
+    "code_systeme_exploitation": 6306,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "N1",
+    "code_ligne": "N1",
+    "x": 3.11599,
+    "y": 50.62517,
+    "code_postal": "59260",
+    "code_insee": "59298"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6502",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.11588,
+     50.6253
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6502,
+    "code_arret_commercial": "747",
+    "code_arret_physique": "LZN198",
+    "nom_court": "SQUARE FLANDRES",
+    "nom_commercial_arret": "SQUARE FLANDRES",
+    "adresse": "AU DROIT DU N° 294",
+    "rue": "ROGER SALENGRO",
+    "type_voirie": "RUE",
+    "commune": "Lezennes",
+    "code_systeme_exploitation": 6305,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "N1",
+    "code_ligne": "N1",
+    "x": 3.11588,
+    "y": 50.6253,
+    "code_postal": "59260",
+    "code_insee": "59346"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6664",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2.92783,
+     50.53336
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6664,
+    "code_arret_commercial": "7880",
+    "code_arret_physique": "CDF001",
+    "nom_court": "C. DES FLANDRES",
+    "nom_commercial_arret": "COMTESSE DES FLANDRES",
+    "adresse": "AU DROIT DE LA RESIDENCE",
+    "rue": "DE DON",
+    "type_voirie": "RUE",
+    "commune": "Annœullin",
+    "code_systeme_exploitation": 649,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "80,88,880,F6,F7",
+    "code_ligne": "80,88,880,F6,F7",
+    "x": 2.92783,
+    "y": 50.53336,
+    "code_postal": "59112",
+    "code_insee": "59011"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6665",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     2.92787,
+     50.53309
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6665,
+    "code_arret_commercial": "7880",
+    "code_arret_physique": "CDF002",
+    "nom_court": "C. DES FLANDRES",
+    "nom_commercial_arret": "COMTESSE DES FLANDRES",
+    "adresse": "A L OPPOSE DE LA RESIDENCE",
+    "rue": "DE DON",
+    "type_voirie": "RUE",
+    "commune": "Annœullin",
+    "code_systeme_exploitation": 662,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "80,88,880,F6,F7",
+    "code_ligne": "80,88,880,F6,F7",
+    "x": 2.92787,
+    "y": 50.53309,
+    "code_postal": "59112",
+    "code_insee": "59011"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6882",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07073,
+     50.63721
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6882,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG003",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DE LA STATION METRO",
+    "rue": "DES BUISSES",
+    "type_voirie": "PLACE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 5008,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "N1",
+    "code_ligne": "N1",
+    "x": 3.07073,
+    "y": 50.63721,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6883",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07113,
+     50.63743
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6883,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG006",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AVANT ANGLE RUE DE CANONNIERS",
+    "rue": "DES BUISSES",
+    "type_voirie": "PLACE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 1701,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "10",
+    "code_ligne": "10",
+    "x": 3.07113,
+    "y": 50.63743,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6884",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07115,
+     50.63641
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6884,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG011",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": null,
+    "rue": null,
+    "type_voirie": null,
+    "commune": "Lille",
+    "code_systeme_exploitation": 2756,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "T",
+    "code_ligne_public": "TRAM",
+    "code_ligne": "71",
+    "x": 3.07115,
+    "y": 50.63641,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6885",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07115,
+     50.63641
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6885,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG022",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": null,
+    "rue": null,
+    "type_voirie": null,
+    "commune": "Lille",
+    "code_systeme_exploitation": 2221,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "T",
+    "code_ligne_public": "TRAM",
+    "code_ligne": "71",
+    "x": 3.07115,
+    "y": 50.63641,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6886",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07027,
+     50.63869
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6886,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG024",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DU N° 37",
+    "rue": "DES CANNONIERS",
+    "type_voirie": "RUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 8093,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "14,E5",
+    "code_ligne": "14,E5",
+    "x": 3.07027,
+    "y": 50.63869,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6887",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07056,
+     50.63709
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6887,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG091",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DE LA STATION METRO",
+    "rue": "DES BUISSES",
+    "type_voirie": "PLACE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 3183,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "L5",
+    "code_ligne": "L5",
+    "x": 3.07056,
+    "y": 50.63709,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6888",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07115,
+     50.63641
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6888,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG111",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": null,
+    "rue": null,
+    "type_voirie": null,
+    "commune": "Lille",
+    "code_systeme_exploitation": 1837,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "T",
+    "code_ligne_public": "TRAM",
+    "code_ligne": "71",
+    "x": 3.07115,
+    "y": 50.63641,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6889",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07025,
+     50.63722
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6889,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG112",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DU POINT SOLEIL",
+    "rue": "CORBUSIER",
+    "type_voirie": "AVENUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 6773,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "L5,N1",
+    "code_ligne": "L5,N1",
+    "x": 3.07025,
+    "y": 50.63722,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6890",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07085,
+     50.63798
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6890,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG114",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DE LA STATION METRO",
+    "rue": "DES CANNONIERS",
+    "type_voirie": "RUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 6089,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "14,50,86,88,9,E1,L9,L90,L91",
+    "code_ligne": "14,50,86,88,9,E1,L9,L90,L91",
+    "x": 3.07085,
+    "y": 50.63798,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6891",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07075,
+     50.63841
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6891,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG115",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "AU DROIT DE LA PL ST HUBERT",
+    "rue": "DES CANONIERS",
+    "type_voirie": "RUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 6482,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "14,50,51",
+    "code_ligne": "14,50,51",
+    "x": 3.07075,
+    "y": 50.63841,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6892",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07079,
+     50.63827
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6892,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG117",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "À L OPPOSÉ DU CIC",
+    "rue": "DES CANNONIERS",
+    "type_voirie": "RUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 7025,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "86,88,9,E5,L9,L90,L91",
+    "code_ligne": "86,88,9,E5,L9,L90,L91",
+    "x": 3.07079,
+    "y": 50.63827,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6985",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.07171,
+     50.63789
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6985,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG018",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": "A L OOP DE LA GARE",
+    "rue": "LE CORBUSIER",
+    "type_voirie": "AVENUE",
+    "commune": "Lille",
+    "code_systeme_exploitation": 4181,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "52,852",
+    "code_ligne": "52,852",
+    "x": 3.07171,
+    "y": 50.63789,
+    "code_postal": "59000",
+    "code_insee": "59350"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6993",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.06969,
+     50.6395
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6993,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG017",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": null,
+    "rue": null,
+    "type_voirie": null,
+    "commune": "Lille",
+    "code_systeme_exploitation": 8439,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "L5",
+    "code_ligne": "L5",
+    "x": 3.06969,
+    "y": 50.6395,
+    "code_postal": null,
+    "code_insee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "physical_stop.6994",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     3.06912,
+     50.64009
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "objectid": 6994,
+    "code_arret_commercial": "920",
+    "code_arret_physique": "LIG101",
+    "nom_court": "LILLE FLANDRES",
+    "nom_commercial_arret": "GARE LILLE FLANDRES",
+    "adresse": null,
+    "rue": null,
+    "type_voirie": null,
+    "commune": "Lille",
+    "code_systeme_exploitation": 9692,
+    "code_reseau_exploitant": "ILE",
+    "code_mode_de_transport": "B",
+    "code_ligne_public": "L1",
+    "code_ligne": "L1",
+    "x": 3.06912,
+    "y": 50.64009,
+    "code_postal": null,
+    "code_insee": null
+   }
+  }
+ ],
+ "totalFeatures": 18,
+ "numberMatched": 18,
+ "numberReturned": 18,
+ "timeStamp": "2026-12-04T13:47:47.327Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}
