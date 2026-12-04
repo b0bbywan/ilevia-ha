@@ -2,7 +2,8 @@
 
 - a favourite stop: next (and following) departure per followed line + destination
   pair, and the messages saying the stop is closed or moved;
-- a favourite line: its traffic messages.
+- a favourite line: its traffic messages;
+- the entry: when the latest message was published (diagnostic).
 
 Message counts are published messages, not necessarily in effect: the feed has
 no period, every message is "Information" (see pyilevia ``Disruption.expires_at``).
@@ -16,9 +17,11 @@ from typing import Any, override
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
@@ -30,6 +33,7 @@ from .const import (
     CONF_LINE,
     CONF_LINE_CODE,
     CONF_QUAYS,
+    DOMAIN,
     UPCOMING_IN_ATTRIBUTES,
 )
 from .coordinator import (
@@ -39,7 +43,7 @@ from .coordinator import (
     line_subentries,
     stop_subentries,
 )
-from .entity import IleviaFavouriteEntity
+from .entity import IleviaEntity, IleviaFavouriteEntity
 from .pyilevia import Departure, Disruption, LineCatalog, StopDisruption, TransportMode, destination_key, upcoming
 
 # Everything goes through the coordinator.
@@ -115,7 +119,7 @@ async def async_setup_entry(
     entry: IleviaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """The sensors of every favourite."""
+    """The sensors of every favourite, and the entry's latest-message sensor."""
     runtime = entry.runtime_data
     expected: set[str] = set()
 
@@ -133,6 +137,8 @@ async def async_setup_entry(
         add(sensors, subentry)
     for subentry in line_subentries(entry):
         add([IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)], subentry)
+    if runtime.disruptions.active:
+        add([IleviaLatestMessageSensor(runtime.disruptions, entry.entry_id)])
     _remove_unfollowed(hass, entry, expected)
 
 
@@ -143,11 +149,19 @@ def _mode(lines: LineCatalog, public_code: str) -> TransportMode:
 
 @callback
 def _remove_unfollowed(hass: HomeAssistant, entry: IleviaConfigEntry, expected: set[str]) -> None:
-    """Drop the sensors no longer created (pair unfollowed)."""
+    """Drop the sensors no longer created (pair unfollowed, last favourite removed).
+
+    The devices of removed favourites go with their subentries; the entry-level device of
+    the latest message sensor is dropped here once that sensor is no longer created.
+    """
     registry = er.async_get(hass)
     for registered in er.async_entries_for_config_entry(registry, entry.entry_id):
         if registered.domain == Platform.SENSOR and registered.unique_id not in expected:
             registry.async_remove(registered.entity_id)
+    if f"{entry.entry_id}_latest_message" not in expected:
+        devices = dr.async_get(hass)
+        if device := devices.async_get_device(identifiers={(DOMAIN, entry.entry_id)}):
+            devices.async_remove_device(device.id)
 
 
 class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], SensorEntity):
@@ -318,3 +332,31 @@ class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinato
                 for closure in self._closures()
             ]
         }
+
+
+class IleviaLatestMessageSensor(IleviaEntity[IleviaDisruptionsCoordinator], SensorEntity):
+    """When the latest traffic message on the network was published: shows the feed is alive.
+
+    On a device of its own, the entry's: its entity id then reads ``sensor.ilevia_latest_traffic_message``.
+    """
+
+    _attr_translation_key = "latest_message"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: IleviaDisruptionsCoordinator, entry_id: str) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry_id}_latest_message"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name="ilévia",
+            manufacturer="ilévia",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        data = self.coordinator.data
+        updated = [m.updated_at for m in data.messages if m.updated_at] if data else []
+        return max(updated, default=None)

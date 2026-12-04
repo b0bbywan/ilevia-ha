@@ -1,4 +1,4 @@
-"""Traffic messages: favourite lines, closed favourite stops."""
+"""Traffic messages: favourite lines, closed favourite stops, the latest message."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
@@ -21,6 +23,7 @@ from .conftest import FOLLOWED, line_subentry, stop_subentry
 
 METRO = "sensor.ilevia_m1_traffic_messages"
 CLOSURES = "sensor.gare_lille_flandres_closure_messages"
+LATEST = "sensor.ilevia_latest_traffic_message"
 
 
 @pytest.fixture
@@ -107,7 +110,7 @@ async def test_api_down_makes_message_sensors_unavailable(
 ) -> None:
     mock_client.get_disruptions.side_effect = IleviaConnectionError("down")
     await _refresh(hass, frozen_time)
-    for entity_id in (METRO, CLOSURES):
+    for entity_id in (METRO, CLOSURES, LATEST):
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE  # type: ignore[union-attr]
     # Departures come from another request.
     assert hass.states.get("sensor.gare_lille_flandres_14_wattignies_marais").state != STATE_UNAVAILABLE  # type: ignore[union-attr]
@@ -165,6 +168,7 @@ async def test_no_favourite_no_request(hass: HomeAssistant, mock_client: AsyncMo
     await hass.async_block_till_done()
     mock_client.get_disruptions.assert_not_awaited()
     assert entry.runtime_data.disruptions.update_interval is None
+    assert hass.states.get(LATEST) is None
 
 
 # ------------------------------------------------------- closed favourite stops
@@ -223,3 +227,24 @@ async def test_stops_fetched_once_and_names_when_lines_change(
     assert mock_client.get_stops_on_lines.await_count == 2
     mock_client.get_stops_on_lines.assert_awaited_with(frozenset({"14", "71", "86"}))
     mock_client.get_stop.assert_awaited_once()
+
+
+# ----------------------------------------------------------- the latest message
+async def test_latest_message(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, disruptions: list[Disruption]
+) -> None:
+    state = hass.states.get(LATEST)
+    assert state is not None
+    newest = max(d.updated_at for d in disruptions if d.updated_at)
+    assert dt_util.parse_datetime(state.state) == newest.replace(microsecond=0)
+    entry = er.async_get(hass).async_get(LATEST)
+    assert entry is not None and entry.entity_category is EntityCategory.DIAGNOSTIC
+
+
+async def test_last_favourite_removed(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    for subentry_id in list(setup_integration.subentries):
+        hass.config_entries.async_remove_subentry(setup_integration, subentry_id)
+        await hass.async_block_till_done()
+    assert er.async_get(hass).async_get(LATEST) is None
+    # No device left behind, the entry-level one included.
+    assert dr.async_entries_for_config_entry(dr.async_get(hass), setup_integration.entry_id) == []

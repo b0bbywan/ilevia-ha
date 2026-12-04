@@ -32,6 +32,9 @@
           "0": "mdi:sign-direction",
           "1": "mdi:sign-direction-remove"
         }
+      },
+      "latest_message": {
+        "default": "mdi:message-text-clock-outline"
       }
     }
   }
