@@ -18,6 +18,13 @@
       },
       "following_departure_tram": {
         "default": "mdi:tram"
+      },
+      "line_messages": {
+        "default": "mdi:alert-circle-outline",
+        "range": {
+          "0": "mdi:check-circle-outline",
+          "1": "mdi:alert-circle-outline"
+        }
       }
     }
   }

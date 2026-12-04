@@ -1,8 +1,11 @@
-"""Config flow: one entry, favourite stops as subentries.
+"""Config flow: one entry, favourite stops and lines as subentries.
 
 Adding a stop: search by name, pick the commercial stop, then pick the line +
 destination pairs to follow among those seen in the live departures. A pair
 that does not run right now (night, rare line) can be typed by hand.
+
+Adding a line: pick it, metro first. It follows the line's traffic messages,
+the only way to follow the metro, which has no real-time departures.
 """
 
 from __future__ import annotations
@@ -35,10 +38,12 @@ from .const import (
     CONF_DESTINATION,
     CONF_FOLLOWED,
     CONF_LINE,
+    CONF_LINE_CODE,
     CONF_LINES,
     CONF_QUAYS,
     CONF_STOP_CODE,
     DOMAIN,
+    SUBENTRY_LINE,
     SUBENTRY_STOP,
 )
 from .pyilevia import (
@@ -48,7 +53,9 @@ from .pyilevia import (
     IleviaError,
     IleviaQueryTooShortError,
     IleviaTooManyResultsError,
+    Line,
     Stop,
+    TransportMode,
     destination_key,
 )
 
@@ -80,7 +87,7 @@ class IleviaConfigFlow(ConfigFlow, domain=DOMAIN):
     @callback
     @override
     def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
-        return {SUBENTRY_STOP: StopSubentryFlow}
+        return {SUBENTRY_STOP: StopSubentryFlow, SUBENTRY_LINE: LineSubentryFlow}
 
     @override
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -232,6 +239,32 @@ class StopSubentryFlow(ConfigSubentryFlow):
         )
 
 
+class LineSubentryFlow(ConfigSubentryFlow):
+    """Follow the traffic messages of a line."""
+
+    def __init__(self) -> None:
+        self._lines: dict[str, Line] = {}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        entry = self._get_entry()
+        if user_input is not None:
+            line = self._lines[user_input[CONF_LINE]]
+            if any(subentry.unique_id == line.code for subentry in entry.subentries.values()):
+                return self.async_abort(reason="already_configured")
+            return self.async_create_entry(
+                title=f"ilévia {line.public_code}", data={CONF_LINE_CODE: line.code}, unique_id=line.code
+            )
+        try:
+            catalog = await IleviaClient(async_get_clientsession(self.hass)).get_lines()
+        except IleviaError:
+            return self.async_abort(reason="cannot_connect")
+        followed = {subentry.unique_id for subentry in entry.subentries.values()}
+        self._lines = {line.code: line for line in sorted(catalog, key=_catalog_order) if line.code not in followed}
+        options = [SelectOptionDict(value=line.code, label=line.public_code) for line in self._lines.values()]
+        selector = SelectSelector(SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN))
+        return self.async_show_form(step_id="user", data_schema=_flow_schema({vol.Required(CONF_LINE): selector}))
+
+
 def _with_communes(stop: Stop) -> str:
     return f"{stop.name} ({', '.join(stop.communes)})" if stop.communes else stop.name
 
@@ -251,6 +284,15 @@ def _unique(pairs: Iterable[tuple[Any, ...]]) -> list[Pair]:
 def _line_order(line: str) -> tuple[bool, int, str]:
     """Numbered lines first, in numeric order, then the others (L5, TRAM...)."""
     return (not line.isdigit(), int(line) if line.isdigit() else 0, line)
+
+
+_MODE_ORDER = (TransportMode.METRO, TransportMode.TRAM, TransportMode.BUS)
+
+
+def _catalog_order(line: Line) -> tuple[int, tuple[bool, int, str]]:
+    """Metro, tram, then buses in line order."""
+    rank = _MODE_ORDER.index(line.mode) if line.mode in _MODE_ORDER else len(_MODE_ORDER)
+    return (rank, _line_order(line.public_code))
 
 
 def _pair_order(pair: Pair) -> tuple[tuple[bool, int, str], str]:

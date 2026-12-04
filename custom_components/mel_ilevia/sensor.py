@@ -1,4 +1,11 @@
-"""Next-departure sensors: one per followed line + destination pair of a favourite stop."""
+"""Sensors: next departures of the followed pairs, traffic messages of the favourites.
+
+- a favourite stop: next (and following) departure per followed line + destination pair;
+- a favourite line: its traffic messages.
+
+Message counts are published messages, not necessarily in effect: the feed has
+no period, every message is "Information" (see pyilevia ``Disruption.expires_at``).
+"""
 
 from __future__ import annotations
 
@@ -20,12 +27,19 @@ from .const import (
     CONF_DESTINATION,
     CONF_FOLLOWED,
     CONF_LINE,
+    CONF_LINE_CODE,
     CONF_QUAYS,
     UPCOMING_IN_ATTRIBUTES,
 )
-from .coordinator import IleviaConfigEntry, IleviaDeparturesCoordinator, stop_subentries
-from .entity import IleviaStopEntity
-from .pyilevia import Departure, LineCatalog, TransportMode, destination_key, upcoming
+from .coordinator import (
+    IleviaConfigEntry,
+    IleviaDeparturesCoordinator,
+    IleviaDisruptionsCoordinator,
+    line_subentries,
+    stop_subentries,
+)
+from .entity import IleviaFavouriteEntity
+from .pyilevia import Departure, Disruption, LineCatalog, TransportMode, destination_key, upcoming
 
 # Everything goes through the coordinator.
 PARALLEL_UPDATES = 0
@@ -100,17 +114,23 @@ async def async_setup_entry(
     entry: IleviaConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """One next and one following departure sensor per followed pair."""
+    """The sensors of every favourite."""
     runtime = entry.runtime_data
     expected: set[str] = set()
+
+    def add(sensors: list[SensorEntity], subentry: ConfigSubentry | None = None) -> None:
+        expected.update(sensor.unique_id for sensor in sensors if sensor.unique_id)
+        async_add_entities(sensors, config_subentry_id=subentry.subentry_id if subentry else None)
+
     for subentry in stop_subentries(entry):
-        sensors = [
+        sensors: list[SensorEntity] = [
             IleviaDepartureSensor(runtime.departures, subentry, pair, description, runtime.lines)
             for pair in followed_pairs(subentry)
             for description in _descriptions(_mode(runtime.lines, pair.line))
         ]
-        expected.update(sensor.unique_id for sensor in sensors if sensor.unique_id)
-        async_add_entities(sensors, config_subentry_id=subentry.subentry_id)
+        add(sensors, subentry)
+    for subentry in line_subentries(entry):
+        add([IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)], subentry)
     _remove_unfollowed(hass, entry, expected)
 
 
@@ -121,14 +141,14 @@ def _mode(lines: LineCatalog, public_code: str) -> TransportMode:
 
 @callback
 def _remove_unfollowed(hass: HomeAssistant, entry: IleviaConfigEntry, expected: set[str]) -> None:
-    """Drop the sensors of pairs no longer followed (subentry reconfigured)."""
+    """Drop the sensors no longer created (pair unfollowed)."""
     registry = er.async_get(hass)
     for registered in er.async_entries_for_config_entry(registry, entry.entry_id):
         if registered.domain == Platform.SENSOR and registered.unique_id not in expected:
             registry.async_remove(registered.entity_id)
 
 
-class IleviaDepartureSensor(IleviaStopEntity, SensorEntity):
+class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], SensorEntity):
     """The time of the next (or following) departure of a line + destination pair."""
 
     entity_description: IleviaDepartureDescription
@@ -213,3 +233,52 @@ class IleviaDepartureSensor(IleviaStopEntity, SensorEntity):
         self._unsub_gone = None
         self.async_write_ha_state()
         self._schedule_gone()
+
+
+# ------------------------------------------------------------------ messages
+def _published(disruptions: list[Disruption]) -> list[Disruption]:
+    """Drop the messages whose window ended since the last poll."""
+    now = dt_util.utcnow()
+    return [disruption for disruption in disruptions if not disruption.is_expired(now)]
+
+
+def _message(disruption: Disruption, lines: LineCatalog) -> dict[str, Any]:
+    line = lines.get(disruption.line_code) if disruption.line_code else None
+    return {
+        "line": line.public_code if line else disruption.line_code,
+        "text": disruption.text,
+        "links": list(disruption.links),
+        "updated": dt_util.as_utc(disruption.updated_at).isoformat() if disruption.updated_at else None,
+    }
+
+
+class IleviaLineMessagesSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
+    """How many traffic messages are published on a favourite line; the texts as attributes."""
+
+    _attr_translation_key = "line_messages"
+    _unrecorded_attributes = frozenset({"messages"})
+
+    def __init__(self, coordinator: IleviaDisruptionsCoordinator, subentry: ConfigSubentry, lines: LineCatalog) -> None:
+        super().__init__(coordinator, subentry)
+        self._code: str = subentry.data[CONF_LINE_CODE]
+        self._line = lines.get(self._code)
+        self._lines = lines
+        self._attr_unique_id = f"{subentry.subentry_id}_messages"
+
+    def _messages(self) -> list[Disruption]:
+        data = self.coordinator.data
+        return _published([m for m in data.messages if m.line_code == self._code]) if data else []
+
+    @property
+    @override
+    def native_value(self) -> int:
+        return len(self._messages())
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {
+            "line": self._line.public_code if self._line else self._code,
+            "line_color": self._line.color if self._line else None,
+            "messages": [_message(message, self._lines) for message in self._messages()],
+        }

@@ -24,7 +24,7 @@ from .errors import (
     IleviaTimeoutError,
     IleviaTooManyResultsError,
 )
-from .matching import MatchSource, StopDisruption, for_line, for_stop, mentions_closed_stop, unexpired
+from .matching import MatchSource, StopDisruption, distinct, for_line, for_stop, mentions_closed_stop, unexpired
 from .models import (
     Departure,
     Disruption,
@@ -65,6 +65,7 @@ __all__ = [
     "TransportMode",
     "__version__",
     "destination_key",
+    "distinct",
     "for_line",
     "for_stop",
     "mentions_closed_stop",

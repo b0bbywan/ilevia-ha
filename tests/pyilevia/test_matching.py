@@ -11,6 +11,7 @@ from pyilevia import (
     Quay,
     Stop,
     StopDisruption,
+    distinct,
     for_line,
     for_stop,
     mentions_closed_stop,
@@ -159,6 +160,31 @@ class TestForLineAndUnexpired:
         assert all(d.expires_at is None or d.expires_at > recorded_at for d in current)
         later = datetime(2030, 1, 1, tzinfo=PARIS)
         assert unexpired(disruptions, later) == [d for d in disruptions if d.expires_at is None]
+
+
+class TestDistinct:
+    def test_republished_message_is_kept_once(self, disruptions):
+        # The same M1 text, republished on 03/12 and 04/12 under two ids.
+        republished = [d for d in disruptions if "INTERRUPTIONS DE LA LIGNE 1" in d.text and d.line_code == "ME1"]
+        assert len(republished) == 2
+        kept = [d for d in distinct(disruptions) if d.text == republished[0].text and d.line_code == "ME1"]
+        assert kept == [max(republished, key=lambda d: d.updated_at or datetime.min.replace(tzinfo=PARIS))]
+
+    def test_newest_first(self, disruptions):
+        updated = [d.updated_at for d in distinct(disruptions)]
+        assert updated == sorted(updated, reverse=True)
+
+    def test_same_text_on_two_lines_is_two_messages(self):
+        text = "<b>Braderie</b> : le réseau s'adapte."
+        assert (
+            len(distinct([_disruption("ILEVIA:LineRef::ME1:LOC", text), _disruption("ILEVIA:LineRef::71:LOC", text)]))
+            == 2
+        )
+
+    def test_text_compared_normalised(self):
+        first = _disruption("ILEVIA:LineRef::ME1:LOC", "Ligne  interrompue.")
+        second = _disruption("ILEVIA:LineRef::ME1:LOC", "<p>LIGNE interrompue</p>")
+        assert len(distinct([first, second])) == 1
 
 
 class TestForStop:
