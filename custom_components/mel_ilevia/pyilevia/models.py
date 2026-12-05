@@ -17,7 +17,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from ._text import extract_links, html_to_text, normalize
+from ._text import extract_links, html_to_text, normalize, split_summary
 from ._time import parse_local_datetime, parse_sort_key_datetime
 
 
@@ -291,6 +291,16 @@ class Disruption:
     def line_code(self) -> str | None:
         """Internal code of the targeted line, when the target is a line."""
         return self.target_code if self.target_type == "LineRef" else None
+
+    @property
+    def summary(self) -> str:
+        """The first statement of the text, on one line: see :func:`split_summary`."""
+        return split_summary(self.text)[0]
+
+    @property
+    def details(self) -> str:
+        """What the text says after :attr:`summary` (empty when the summary says it all)."""
+        return split_summary(self.text)[1]
 
     @property
     def targets_stop(self) -> bool:

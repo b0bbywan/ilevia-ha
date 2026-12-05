@@ -312,6 +312,9 @@ def _message(disruption: Disruption, lines: LineCatalog) -> dict[str, Any]:
     return {
         "line": line.public_code if line else disruption.line_code,
         "text": disruption.text,
+        # For a compact display: one line, and the rest to unfold.
+        "summary": disruption.summary,
+        "details": disruption.details,
         "links": list(disruption.links),
         "updated": dt_util.as_utc(disruption.updated_at).isoformat() if disruption.updated_at else None,
     }

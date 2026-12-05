@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from pyilevia._text import extract_links, html_to_text, normalize
+from pyilevia import Disruption
+from pyilevia._text import extract_links, html_to_text, normalize, split_summary
 from pyilevia._time import PARIS, parse_local_datetime, parse_sort_key_datetime
 
 
@@ -81,3 +82,83 @@ def test_extract_links_dedupes_and_unescapes():
 )
 def test_normalize(value, expected):
     assert normalize(value) == expected
+
+
+class TestSplitSummary:
+    """On real messages (collected from the feed)."""
+
+    def test_first_statement_then_the_rest(self):
+        text = (
+            "Actuellement, en raison d'un stationnement gênant , votre ligne est déviée :\n► En direction de "
+            "Marquette les Voiles, les arrêts Lycée Louis Pasteur, Thionville et Caserne Kléber ne sont pas "
+            "desservis.\nVous pouvez vous reporter aux arrêts Gare Lille Flandres et Ramadier."
+        )
+        summary, details = split_summary(text)
+        # "Actuellement" dropped, the stray space before the comma too.
+        assert summary == "En raison d'un stationnement gênant, votre ligne est déviée"
+        assert details.startswith("► En direction de Marquette les Voiles")
+        assert details.endswith("Gare Lille Flandres et Ramadier.")
+
+    def test_one_sentence_says_it_all(self):
+        text = "Actuellement, en raison d'un incident voyageur, le trafic tramway est ralenti en direction de Roubaix."
+        assert split_summary(text) == (
+            "En raison d'un incident voyageur, le trafic tramway est ralenti en direction de Roubaix",
+            "",
+        )
+
+    def test_long_statement_cut_between_words(self):
+        text = (
+            "Actuellement, en raison d’une intervention des forces de l'ordre, le terminus Gare Lille Flandres est "
+            "déplacé rue des Cannoniers à l'arrêt de la ligne 14 en direction de Marquette les Voiles."
+        )
+        summary, details = split_summary(text, length=60)
+        assert summary == "En raison d’une intervention des forces de l'ordre, le…"
+        assert (
+            details == "…terminus Gare Lille Flandres est déplacé rue des Cannoniers à l'arrêt de la ligne 14 "
+            "en direction de Marquette les Voiles."
+        )
+
+    def test_cut_keeps_the_following_sentences_intact(self):
+        text = (
+            "En raison d'un défaut de porte, la ligne 2 du métro est interrompue entre les stations LES "
+            "PRES-EDGARD PISANI et C.H. DRON jusque 22h 55 environ. Merci de votre compréhension."
+        )
+        summary, details = split_summary(text)
+        assert summary.endswith("LES PRES-EDGARD PISANI…")
+        # "C.H. DRON" is not a sentence end, "environ." is.
+        assert details == "…et C.H. DRON jusque 22h 55 environ. Merci de votre compréhension."
+
+    @pytest.mark.parametrize(
+        ("text", "summary"),
+        [
+            (
+                "🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧\n📅 la ligne 1 du métro ne circulera pas",
+                "🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧",
+            ),
+            (
+                "Du 30 novembre au 14 décembre, les équipements sont indisponibles. La station reste desservie.Nous "
+                "vous invitons à anticiper.",
+                "Du 30 novembre au 14 décembre, les équipements sont indisponibles",
+            ),
+            (
+                "Jusqu'au 31/12/26 inclus, en raison de travaux :► En direction de Loos les Oliveaux, les arrêts "
+                "Barbusse ne sont pas desservis.",
+                "Jusqu'au 31/12/26 inclus, en raison de travaux",
+            ),
+            # An abbreviation is not a sentence end.
+            (
+                "La ligne 2 du métro est interrompue uniquement en direction de C.H. DRON. Merci.",
+                "La ligne 2 du métro est interrompue uniquement en direction de C.H. DRON",
+            ),
+            (
+                "Ce 04/12,le départ suivant n'est pas réalisé-Roubaix vers Lille : 11h04",
+                "Ce 04/12,le départ suivant n'est pas réalisé-Roubaix vers Lille : 11h04",
+            ),
+        ],
+    )
+    def test_statement_ends(self, text, summary):
+        assert split_summary(text)[0] == summary
+
+    def test_disruption_properties(self):
+        disruption = Disruption.from_dict({"message": "<p>Actuellement, votre ligne est déviée :</p><p>► Arrêt X.</p>"})
+        assert (disruption.summary, disruption.details) == ("Votre ligne est déviée", "► Arrêt X.")
