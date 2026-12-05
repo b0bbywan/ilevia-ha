@@ -116,8 +116,9 @@ name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres";
   departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
   Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
   Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
-  out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, on an
-  entry-level `ilévia` device so its entity id is `sensor.ilevia_latest_traffic_message`). Metro lines only:
+  out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, the
+  messages published then as attribute, on an entry-level `ilévia` device so its entity id is
+  `sensor.ilevia_latest_traffic_message`). Metro lines only:
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
   worst then newest incident not past its announced end; re-renders at that end. Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
