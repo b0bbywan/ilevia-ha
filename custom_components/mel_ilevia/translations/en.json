@@ -112,6 +112,31 @@
       "line_messages": {
         "name": "Traffic messages"
       },
+      "line_state": {
+        "name": "State",
+        "state": {
+          "no_incident": "No incident",
+          "slowed": "Slowed",
+          "interrupted": "Interrupted"
+        },
+        "state_attributes": {
+          "cause": {
+            "name": "Cause"
+          },
+          "until": {
+            "name": "Until"
+          },
+          "section": {
+            "name": "Section"
+          },
+          "direction": {
+            "name": "Direction"
+          },
+          "message": {
+            "name": "Message"
+          }
+        }
+      },
       "stop_closures": {
         "name": "Closure messages"
       },
