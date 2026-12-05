@@ -26,6 +26,13 @@
           "1": "mdi:alert-circle-outline"
         }
       },
+      "line_state": {
+        "default": "mdi:subway-variant",
+        "state": {
+          "slowed": "mdi:speedometer-slow",
+          "interrupted": "mdi:subway-alert-variant"
+        }
+      },
       "stop_closures": {
         "default": "mdi:sign-direction-remove",
         "range": {

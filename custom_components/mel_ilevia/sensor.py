@@ -2,7 +2,8 @@
 
 - a favourite stop: next (and following) departure per followed line + destination
   pair, and the messages saying the stop is closed or moved;
-- a favourite line: its traffic messages;
+- a favourite line: its traffic messages, and for the metro its state (incident in
+  progress or not, read from the messages, see pyilevia ``parse_incident``);
 - the entry: when the latest message was published (diagnostic).
 
 Message counts are published messages, not necessarily in effect: the feed has
@@ -44,7 +45,18 @@ from .coordinator import (
     stop_subentries,
 )
 from .entity import IleviaEntity, IleviaFavouriteEntity
-from .pyilevia import Departure, Disruption, LineCatalog, StopDisruption, TransportMode, destination_key, upcoming
+from .pyilevia import (
+    Departure,
+    Disruption,
+    Incident,
+    IncidentKind,
+    LineCatalog,
+    StopDisruption,
+    TransportMode,
+    destination_key,
+    parse_incident,
+    upcoming,
+)
 
 # Everything goes through the coordinator.
 PARALLEL_UPDATES = 0
@@ -136,7 +148,11 @@ async def async_setup_entry(
         sensors.append(IleviaStopClosuresSensor(runtime.disruptions, subentry, runtime.lines))
         add(sensors, subentry)
     for subentry in line_subentries(entry):
-        add([IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)], subentry)
+        line_sensors: list[SensorEntity] = [IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)]
+        line = runtime.lines.get(subentry.data[CONF_LINE_CODE])
+        if line is not None and line.mode is TransportMode.METRO:
+            line_sensors.append(IleviaLineStateSensor(runtime.disruptions, subentry))
+        add(line_sensors, subentry)
     if runtime.disruptions.active:
         add([IleviaLatestMessageSensor(runtime.disruptions, entry.entry_id)])
     _remove_unfollowed(hass, entry, expected)
@@ -298,6 +314,93 @@ class IleviaLineMessagesSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinato
             "line_color": self._line.color if self._line else None,
             "messages": [_message(message, self._lines) for message in self._messages()],
         }
+
+
+# Worst first.
+_SEVERITY = (IncidentKind.INTERRUPTED, IncidentKind.SLOWED)
+NO_INCIDENT = "no_incident"
+
+
+class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
+    """Whether a metro line is interrupted or slowed right now, from its incident messages.
+
+    An incident counts until the end its message announces ("jusque 13h55 environ"),
+    not while the message stays published (hours after). The sensor re-renders at that
+    end: the feed is only polled every few minutes.
+    """
+
+    _attr_translation_key = "line_state"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _unrecorded_attributes = frozenset({"message"})
+
+    def __init__(self, coordinator: IleviaDisruptionsCoordinator, subentry: ConfigSubentry) -> None:
+        super().__init__(coordinator, subentry)
+        self._code: str = subentry.data[CONF_LINE_CODE]
+        self._attr_unique_id = f"{subentry.subentry_id}_state"
+        self._attr_options = [NO_INCIDENT, *(kind.value for kind in reversed(_SEVERITY))]
+        self._unsub_end: CALLBACK_TYPE | None = None
+
+    def _incidents(self) -> list[Incident]:
+        """Incidents in progress, worst then latest first."""
+        data = self.coordinator.data
+        now = dt_util.utcnow()
+        messages = _published([m for m in data.messages if m.line_code == self._code]) if data else []
+        incidents = [i for i in map(parse_incident, messages) if i is not None and not i.is_over(now)]
+        # Messages come newest first: a stable sort by severity keeps that order within a kind.
+        return sorted(incidents, key=lambda incident: _SEVERITY.index(incident.kind))
+
+    @property
+    @override
+    def native_value(self) -> str:
+        incidents = self._incidents()
+        return incidents[0].kind.value if incidents else NO_INCIDENT
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        incidents = self._incidents()
+        if not incidents:
+            return {}
+        incident = incidents[0]
+        return {
+            "cause": incident.cause,
+            "until": dt_util.as_utc(incident.until).isoformat(),
+            "section": list(incident.section) if incident.section else None,
+            "direction": incident.direction,
+            "message": incident.disruption.text,
+        }
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(self._cancel_end)
+        self._schedule_end()
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        super()._handle_coordinator_update()
+        self._schedule_end()
+
+    @callback
+    def _schedule_end(self) -> None:
+        """Re-render when the next incident in progress reaches its announced end."""
+        self._cancel_end()
+        ends = [incident.until for incident in self._incidents()]
+        if ends:
+            self._unsub_end = async_track_point_in_utc_time(self.hass, self._async_incident_over, min(ends))
+
+    @callback
+    def _cancel_end(self) -> None:
+        if self._unsub_end is not None:
+            self._unsub_end()
+            self._unsub_end = None
+
+    @callback
+    def _async_incident_over(self, _now: datetime) -> None:
+        self._unsub_end = None
+        self.async_write_ha_state()
+        self._schedule_end()
 
 
 class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):

@@ -1,10 +1,11 @@
-"""Traffic messages: favourite lines, closed favourite stops, the latest message."""
+"""Traffic messages: favourite lines, metro state, closed favourite stops, the latest message."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
@@ -24,6 +25,7 @@ from .conftest import FOLLOWED, line_subentry, stop_subentry
 METRO = "sensor.ilevia_m1_traffic_messages"
 CLOSURES = "sensor.gare_lille_flandres_closure_messages"
 LATEST = "sensor.ilevia_latest_traffic_message"
+METRO_STATE = "sensor.ilevia_m1_state"
 
 
 @pytest.fixture
@@ -110,7 +112,7 @@ async def test_api_down_makes_message_sensors_unavailable(
 ) -> None:
     mock_client.get_disruptions.side_effect = IleviaConnectionError("down")
     await _refresh(hass, frozen_time)
-    for entity_id in (METRO, CLOSURES, LATEST):
+    for entity_id in (METRO, METRO_STATE, CLOSURES, LATEST):
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE  # type: ignore[union-attr]
     # Departures come from another request.
     assert hass.states.get("sensor.gare_lille_flandres_14_wattignies_marais").state != STATE_UNAVAILABLE  # type: ignore[union-attr]
@@ -169,6 +171,107 @@ async def test_no_favourite_no_request(hass: HomeAssistant, mock_client: AsyncMo
     mock_client.get_disruptions.assert_not_awaited()
     assert entry.runtime_data.disruptions.update_interval is None
     assert hass.states.get(LATEST) is None
+
+
+# ------------------------------------------------------------------ metro state
+PARIS = ZoneInfo("Europe/Paris")
+
+
+def _incident(text: str, published: str) -> Disruption:
+    """An M1 incident published at ``published`` (HH:MM, Paris) on the recorded day."""
+    return _message(
+        "ME1", f"En raison d'un défaut sur une rame, la ligne 1 du métro {text}", modified=f"2026-12-04T{published}:00Z"
+    )
+
+
+def _utc(hour: int, minute: int) -> str:
+    return datetime(2026, 12, 4, hour, minute, tzinfo=PARIS).astimezone(ZoneInfo("UTC")).isoformat()
+
+
+async def test_no_incident(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    # The recorded M1 messages: a planned closure and its companions, no incident.
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "no_incident"
+    assert state.name == "ilévia M1 State"
+    assert state.attributes["options"] == ["no_incident", "slowed", "interrupted"]
+    assert "until" not in state.attributes
+
+
+async def test_interrupted_until_the_announced_end(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    frozen_time: Any,
+) -> None:
+    disruptions.append(
+        _incident(
+            "est interrompue entre les stations GARE LILLE FLANDRES et RIHOUR en direction de CHU-EURASANTE "
+            "jusque 14h 49 environ.",
+            "14:40",
+        )
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "interrupted"
+    assert state.attributes["cause"] == "défaut sur une rame"
+    assert state.attributes["until"] == _utc(14, 49)
+    assert state.attributes["section"] == ["GARE LILLE FLANDRES", "RIHOUR"]
+    assert state.attributes["direction"] == "CHU-EURASANTE"
+    assert hass.states.get(METRO).state == "4"  # type: ignore[union-attr]
+
+    # At the announced end, before the next poll: the message is still published.
+    polls = mock_client.get_disruptions.await_count
+    frozen_time.move_to(datetime(2026, 12, 4, 14, 49, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert mock_client.get_disruptions.await_count == polls
+    assert hass.states.get(METRO_STATE).state == "no_incident"  # type: ignore[union-attr]
+    assert hass.states.get(METRO).state == "4"  # type: ignore[union-attr]
+
+
+async def test_interrupted_beats_slowed(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    disruptions.append(_incident("est interrompue jusque 15h30 environ.", "14:30"))
+    disruptions.append(_incident("est ralentie jusque 15h00 environ.", "14:40"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(METRO_STATE)
+    assert state.state == "interrupted"  # type: ignore[union-attr]
+    assert state.attributes["until"] == _utc(15, 30)  # type: ignore[union-attr]
+
+
+async def test_ended_incident_still_published(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    disruptions.append(_incident("est interrompue jusque 14h 30 environ.", "14:20"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == "no_incident"  # type: ignore[union-attr]
+    assert hass.states.get(METRO).state == "4"  # type: ignore[union-attr]
+
+
+async def test_message_out_of_history(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    entity = hass.data["entity_components"]["sensor"].get_entity(METRO_STATE)
+    assert "message" in entity._unrecorded_attributes
+
+
+async def test_no_state_for_a_bus_line(hass: HomeAssistant, catalog: LineCatalog, mock_client: AsyncMock) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={}, subentries_data=[line_subentry(catalog, "14")])
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    subentry_id = next(iter(entry.subentries))
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{subentry_id}_messages") is not None
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{subentry_id}_state") is None
 
 
 # ------------------------------------------------------- closed favourite stops
