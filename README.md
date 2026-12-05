@@ -67,6 +67,71 @@ Message counts are *published* messages: the same text republished every morning
 counted once, but a message may announce a future change ("the Sundays 6 and 13") or
 outlive the incident it reports.
 
+### Messages on a dashboard
+
+Every `messages` attribute (line, stop, departure and latest message sensors) lists the
+messages with their full `text`, a one-line `summary` (the first statement, without the
+leading "Actuellement", at most 110 characters) and the `details` that follow it (empty
+when the summary says it all). A Markdown card can then show them compactly, one line per
+message, the rest unfolded on click; for a stop (adapt the entity prefix):
+
+```yaml
+type: markdown
+title: Gare Lille Flandres
+content: >-
+  {%- set ns = namespace(seen=[]) -%}
+  {%- for s in integration_entities('mel_ilevia')
+       | select('search', '^sensor\.gare_lille_flandres_') -%}
+  {%- for m in state_attr(s, 'messages') or [] if m.text not in ns.seen -%}
+  {%- set ns.seen = ns.seen + [m.text] %}
+  {% if m.details %}<details><summary><b>{{ m.line }}</b> {{ m.summary }}</summary>{{ m.details }}</details>{% else %}<div><b>{{ m.line }}</b> {{ m.summary }}</div>{% endif %}
+  {%- endfor -%}
+  {%- endfor -%}
+  {%- if not ns.seen %}No message.{% endif %}
+```
+
+#### Metro line
+
+For a followed metro line, here M1: its state as a tile, the incident in progress (shown
+only then), and its messages. Entity ids follow the language of the instance:
+`sensor.ilevia_m1_state` and `sensor.ilevia_m1_traffic_messages` in English,
+`sensor.ilevia_m1_etat` and `sensor.ilevia_m1_messages_trafic` in French.
+
+```yaml
+type: vertical-stack
+cards:
+  - type: tile
+    entity: sensor.ilevia_m1_state
+    name: Metro M1
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: sensor.ilevia_m1_state
+        state_not: no_incident
+    card:
+      type: markdown
+      content: >-
+        {%- set s = 'sensor.ilevia_m1_state' -%}
+        {%- set until = as_timestamp(state_attr(s, 'until')) | timestamp_custom('%H:%M') -%}
+        <ha-alert alert-type="{{ 'error' if is_state(s, 'interrupted') else 'warning' }}"
+        title="{{ state_translated(s) }} until {{ until }}">
+        {{- (state_attr(s, 'cause') or 'Incident') | capitalize -}}
+        {%- if state_attr(s, 'section') %}, between {{ state_attr(s, 'section') | join(' and ') }}{% endif -%}
+        {%- if state_attr(s, 'direction') %}, towards {{ state_attr(s, 'direction') }}{% endif -%}
+        </ha-alert>
+  - type: markdown
+    title: M1 messages
+    content: >-
+      {%- for m in state_attr('sensor.ilevia_m1_traffic_messages', 'messages') or [] %}
+      {% if m.details %}<details><summary>{{ m.summary }}</summary>{{ m.details }}</details>{% else %}<div>{{ m.summary }}</div>{% endif %}
+      {%- else %}No message.{% endfor %}
+```
+
+During an interruption announced "jusque 15h10", the second card reads *Interrupted
+until 15:10 — Défaut sur une rame, between GARE LILLE FLANDRES and RIHOUR, towards
+CHU-EURASANTE*, and disappears at 15:10. The messages card lists what is *published*:
+the incident message stays there for hours after its end, the state does not.
+
 ## Removal
 
 To stop following a stop or a line, delete it from its menu on the ilévia entry: its

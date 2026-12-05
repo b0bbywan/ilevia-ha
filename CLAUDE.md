@@ -53,8 +53,10 @@ Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `
 `get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py`
 (disruption ↔ line / stop, `distinct` republished copies), `incidents.py` (`parse_incident`: real-time incident
 phrasing, kind / cause / section / direction / announced end), `_ogc.py` (CQL, pagination via `next` links, error
-mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison), `errors.py`
-(`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
+mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison, `split_summary` →
+`Disruption.summary` / `.details`: first statement up to a line break, bullet or sentence, "Actuellement" dropped,
+cut at 110 characters between words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃
+`IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
 
 ### API quirks (all verified live, all handled in pyilevia)
 
@@ -124,6 +126,7 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   departures). Entities re-apply `upcoming()` on render and schedule a re-render at the next
   departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
   Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
+  Every `messages` item: `line` (public), `text`, `summary`, `details`, `links`, `updated` (+ `source` on closures).
   Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
   out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, the
   messages published then as attribute, on an entry-level `ilévia` device so its entity id is
