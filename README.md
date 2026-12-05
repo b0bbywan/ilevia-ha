@@ -3,8 +3,9 @@
 Next departures and traffic information for the ilévia network (Métropole Européenne
 de Lille), from the MEL open data API. No API key needed.
 
-> **Status: early development (M2).** Favourite stops, their next departures and traffic
-> message counts work; a metro line state will follow once the messages are better known.
+> **Status: early development (M2).** Favourite stops, their next departures, traffic
+> message counts and a first metro line state work; the state will read more kinds of
+> messages once they are better known.
 > Nothing is published on HACS yet.
 
 ## Features
@@ -16,6 +17,12 @@ de Lille), from the MEL open data API. No API key needed.
 - **Favourite lines**, metro included: the number of traffic messages published on the
   line, their texts and links as an attribute. The only way to follow the metro, which
   has no real-time departures.
+- **Metro state**: a followed metro line also gets a *no incident* / *slowed* /
+  *interrupted* sensor, with the cause, the announced end, and the section and direction
+  when the message gives them. It reads the real-time incident messages ("…la ligne 1 du
+  métro est interrompue jusque 13h55 environ") and goes back to *no incident* at the
+  announced end, even though the message stays published for hours. Planned closures
+  and messages without an announced end are not read yet.
 - **Closed stops**: each favourite stop also counts the messages saying it is not served
   or moved (found in the message text, which is where the network writes it).
 - A diagnostic sensor gives the time of the latest traffic message on the network.

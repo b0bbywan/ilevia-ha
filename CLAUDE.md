@@ -11,8 +11,8 @@ Modelled on [odio-ha](https://github.com/b0bbywan/odio-ha) (runtime_data, base e
 
 Plan: https://claude.ai/artifact/Lw7iNhEgq69dhSY9PxM6hM — milestones M0 (repo + pyilevia, done),
 M1 favourite stops (config subentries, departures coordinator, timestamp sensors, done), M2 traffic
-messages (message counts per favourite line and closed favourite stop, in progress: a per-line state, metro
-first, waits for the disruption corpus, see below), M4 TER. No separate
+messages (message counts per favourite line and closed favourite stop, metro line state from real-time incident
+messages; planned closures and undated incidents wait for the disruption corpus, see below), M4 TER. No separate
 quality milestone: every change follows the Gold conventions from the start (translated exceptions, reconfigure,
 tests), except diagnostics (deliberately none: no credential, no device, nothing a raw API call doesn't show).
 HA no longer accepts new integrations into core, so core-only conventions (`strings.json`) don't apply.
@@ -51,8 +51,9 @@ test process, or `isinstance`/`except` checks break).
 
 Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `get_departures`,
 `get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py`
-(disruption ↔ line / stop, `distinct` republished copies), `_ogc.py` (CQL, pagination via `next` links, error mapping), `_time.py`,
-`_text.py` (HTML → text, `normalize` for name comparison), `errors.py`
+(disruption ↔ line / stop, `distinct` republished copies), `incidents.py` (`parse_incident`: real-time incident
+phrasing, kind / cause / section / direction / announced end), `_ogc.py` (CQL, pagination via `next` links, error
+mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison), `errors.py`
 (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
 
 ### API quirks (all verified live, all handled in pyilevia)
@@ -79,6 +80,11 @@ Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `
   3 letters/digits (`IleviaQueryTooShortError`) and over 500 matched quays (`IleviaTooManyResultsError`).
 - Without `limit`, the API returns whole collections (2 MB for `physical_stop`): always filter.
 - No metro real-time, no theoretical timetable (no delay), GTFS-RT feed unusable (buses only, no names).
+- **Real-time incidents** follow one phrasing: "En raison de <cause>, la ligne N du métro est interrompue|ralentie
+  [entre les stations A et B] [(uniquement) en direction de X] jusque HHhMM environ" (`13h 55`, `05h15`, `22h`).
+  The message stays published hours after that end, and is republished at night with a new `date_modification`:
+  the end is the announced time closest to the publication (`_announced_end`). Item ids are not stable either
+  (the whole feed got new ids on 2026-12-04 at 23:04 with unchanged texts): identify messages by text.
 
 ### Stop disruptions (`matching.py`)
 
@@ -111,7 +117,9 @@ name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres";
   Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
   Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
   out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, on an
-  entry-level `ilévia` device so its entity id is `sensor.ilevia_latest_traffic_message`). Base classes in
+  entry-level `ilévia` device so its entity id is `sensor.ilevia_latest_traffic_message`). Metro lines only:
+  `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
+  worst then newest incident not past its announced end; re-renders at that end. Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
