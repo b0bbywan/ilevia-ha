@@ -154,7 +154,7 @@ async def async_setup_entry(
             line_sensors.append(IleviaLineStateSensor(runtime.disruptions, subentry))
         add(line_sensors, subentry)
     if runtime.disruptions.active:
-        add([IleviaLatestMessageSensor(runtime.disruptions, entry.entry_id)])
+        add([IleviaLatestMessageSensor(runtime.disruptions, entry.entry_id, runtime.lines)])
     _remove_unfollowed(hass, entry, expected)
 
 
@@ -440,15 +440,19 @@ class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinato
 class IleviaLatestMessageSensor(IleviaEntity[IleviaDisruptionsCoordinator], SensorEntity):
     """When the latest traffic message on the network was published: shows the feed is alive.
 
-    On a device of its own, the entry's: its entity id then reads ``sensor.ilevia_latest_traffic_message``.
+    The messages published then (several when the network republishes its messages at
+    night) are an attribute. On a device of its own, the entry's: its entity id then reads
+    ``sensor.ilevia_latest_traffic_message``.
     """
 
     _attr_translation_key = "latest_message"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _unrecorded_attributes = frozenset({"messages"})
 
-    def __init__(self, coordinator: IleviaDisruptionsCoordinator, entry_id: str) -> None:
+    def __init__(self, coordinator: IleviaDisruptionsCoordinator, entry_id: str, lines: LineCatalog) -> None:
         super().__init__(coordinator)
+        self._lines = lines
         self._attr_unique_id = f"{entry_id}_latest_message"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -463,3 +467,12 @@ class IleviaLatestMessageSensor(IleviaEntity[IleviaDisruptionsCoordinator], Sens
         data = self.coordinator.data
         updated = [m.updated_at for m in data.messages if m.updated_at] if data else []
         return max(updated, default=None)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        latest = self.native_value
+        if latest is None:
+            return {"messages": []}
+        messages = [m for m in self.coordinator.data.messages if m.updated_at == latest]
+        return {"messages": [_message(m, self._lines) for m in messages]}
