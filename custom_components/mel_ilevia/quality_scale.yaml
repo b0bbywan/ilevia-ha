@@ -1,0 +1,117 @@
+rules:
+  # ===== Bronze =====
+  action-setup:
+    status: exempt
+    comment: No service actions.
+  appropriate-polling:
+    status: done
+    comment: |
+      Departures every minute, traffic messages every 2 minutes (a metro incident can be
+      over in a few minutes), one request each for every favourite; no favourite, no polling.
+  brands: done
+  common-modules: done
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: |
+      No external requirement: the API client (pyilevia) ships inside the integration, MIT,
+      in this repository, free of any Home Assistant import. Done once it is extracted and
+      published on PyPI.
+  docs-actions:
+    status: exempt
+    comment: No service actions.
+  docs-conditions:
+    status: exempt
+    comment: No custom conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: No custom triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # ===== Silver =====
+  action-exceptions:
+    status: exempt
+    comment: No service actions.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: No options flow; favourites are subentries, documented with the installation.
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: Public open data API, no credentials.
+  test-coverage: done
+
+  # ===== Gold =====
+  devices: done
+  diagnostics:
+    status: exempt
+    comment: |
+      No credential, no device state, nothing a raw call to the public API does not show:
+      downloadable diagnostics would add nothing.
+  discovery:
+    status: exempt
+    comment: Cloud API, nothing to discover on the network.
+  discovery-update-info:
+    status: exempt
+    comment: Cloud API, nothing to discover on the network.
+  docs-data-update: done
+  docs-examples:
+    status: todo
+    comment: No automation example in the README yet (e.g. notify when the metro is interrupted).
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: exempt
+    comment: No physical devices; the devices are the user's favourite stops and lines.
+  docs-supported-functions: done
+  docs-troubleshooting:
+    status: todo
+    comment: The README has no troubleshooting section yet.
+  docs-use-cases:
+    status: todo
+    comment: The README lists the features but not the use cases.
+  dynamic-devices:
+    status: exempt
+    comment: Devices are the favourites the user adds as subentries, never found dynamically.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow:
+    status: exempt
+    comment: |
+      The entry itself has no settings (nothing to type at setup); favourite stops have a
+      reconfigure flow for their followed lines.
+  repair-issues:
+    status: todo
+    comment: |
+      A favourite stop gone from the referential, or a followed pair that never runs again,
+      is not reported yet (out of scope for now).
+  stale-devices:
+    status: done
+    comment: |
+      Favourite devices go with their subentries; the entry-level device of the latest
+      message sensor is removed with the last favourite.
+
+  # ===== Platinum =====
+  async-dependency: done
+  inject-websession: done
+  strict-typing:
+    status: todo
+    comment: The embedded API client is checked with mypy --strict, the integration is not yet.
