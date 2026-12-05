@@ -53,6 +53,7 @@ from .pyilevia import (
     LineCatalog,
     StopDisruption,
     TransportMode,
+    concerns_destination,
     destination_key,
     parse_incident,
     upcoming,
@@ -141,7 +142,7 @@ async def async_setup_entry(
 
     for subentry in stop_subentries(entry):
         sensors: list[SensorEntity] = [
-            IleviaDepartureSensor(runtime.departures, subentry, pair, description, runtime.lines)
+            IleviaDepartureSensor(runtime.departures, runtime.disruptions, subentry, pair, description, runtime.lines)
             for pair in followed_pairs(subentry)
             for description in _descriptions(_mode(runtime.lines, pair.line))
         ]
@@ -181,15 +182,21 @@ def _remove_unfollowed(hass: HomeAssistant, entry: IleviaConfigEntry, expected: 
 
 
 class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], SensorEntity):
-    """The time of the next (or following) departure of a line + destination pair."""
+    """The time of the next (or following) departure of a line + destination pair.
+
+    The next departure also carries the traffic messages of its line that concern its
+    direction (all of them unless a message is restricted to other directions), as the
+    departure integrations of other networks attach remarks to departures.
+    """
 
     entity_description: IleviaDepartureDescription
     # The upcoming list changes every minute and only helps cards: keep it out of history.
-    _unrecorded_attributes = frozenset({"upcoming", "quay"})
+    _unrecorded_attributes = frozenset({"upcoming", "quay", "messages"})
 
     def __init__(
         self,
         coordinator: IleviaDeparturesCoordinator,
+        disruptions: IleviaDisruptionsCoordinator,
         subentry: ConfigSubentry,
         pair: FollowedPair,
         description: IleviaDepartureDescription,
@@ -198,7 +205,13 @@ class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], 
         super().__init__(coordinator, subentry)
         self.entity_description = description
         self._pair = pair
+        self._disruptions = disruptions
+        self._lines = lines
         self._line = lines.by_public_code(pair.line)
+        # Destinations of the same line followed here, known even when it is not running.
+        self._followed_destinations = {
+            other.destination for other in followed_pairs(subentry) if other.line == pair.line
+        }
         self._attr_unique_id = pair.unique_id(subentry.subentry_id, description)
         self._attr_translation_placeholders = {"line": pair.line, "destination": pair.destination}
         self._unsub_gone: CALLBACK_TYPE | None = None
@@ -230,12 +243,32 @@ class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], 
             attributes["upcoming"] = [
                 dt_util.as_utc(d.departs_at).isoformat() for d in departures[:UPCOMING_IN_ATTRIBUTES]
             ]
+            attributes["messages"] = [_message(m, self._lines) for m in self._messages()]
         return attributes
+
+    def _messages(self) -> list[Disruption]:
+        """The line's messages concerning this direction: see :func:`concerns_destination`."""
+        data = self._disruptions.data
+        if not data or self._line is None:
+            return []
+        # The line's destinations at this stop: running now, or followed.
+        destinations = self._followed_destinations | {
+            d.destination
+            for d in self.coordinator.data or []
+            if d.line == self._pair.line and d.quay in self._pair.quays
+        }
+        return [
+            message
+            for message in _published([m for m in data.messages if m.line_code == self._line.code])
+            if concerns_destination(message, self._pair.destination, other_destinations=destinations)
+        ]
 
     @override
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         self.async_on_remove(self._cancel_gone)
+        if self.entity_description.rank == 0:
+            self.async_on_remove(self._disruptions.async_add_listener(self.async_write_ha_state))
         self._schedule_gone()
 
     @callback
