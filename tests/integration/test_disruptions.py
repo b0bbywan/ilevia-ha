@@ -72,6 +72,8 @@ async def test_line_messages(hass: HomeAssistant, setup_integration: MockConfigE
     messages = state.attributes["messages"]
     assert [message["line"] for message in messages] == ["M1"] * 3
     assert "INTERRUPTIONS DE LA LIGNE 1 DU METRO" in messages[0]["text"]
+    assert messages[0]["summary"] == "🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧"
+    assert messages[0]["details"].startswith("📅 la ligne 1 du métro ne circulera pas")
     assert [message["updated"] for message in messages] == sorted((m["updated"] for m in messages), reverse=True)
 
 
