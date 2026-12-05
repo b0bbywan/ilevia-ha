@@ -340,8 +340,25 @@ async def test_latest_message(
     assert state is not None
     newest = max(d.updated_at for d in disruptions if d.updated_at)
     assert dt_util.parse_datetime(state.state) == newest.replace(microsecond=0)
+    assert [m["updated"] for m in state.attributes["messages"]] == [newest.astimezone(dt_util.UTC).isoformat()]
+    assert state.attributes["messages"][0]["text"]
     entry = er.async_get(hass).async_get(LATEST)
     assert entry is not None and entry.entity_category is EntityCategory.DIAGNOSTIC
+    entity = hass.data["entity_components"]["sensor"].get_entity(LATEST)
+    assert "messages" in entity._unrecorded_attributes
+
+
+async def test_latest_messages_republished_together(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    """At night the network republishes its messages at the same minute: all of them are shown."""
+    disruptions.append(_message("ME1", "Premier message.", modified="2026-12-04T14:45:00Z"))
+    disruptions.append(_message("14", "Second message.", modified="2026-12-04T14:45:00Z"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    messages = hass.states.get(LATEST).attributes["messages"]  # type: ignore[union-attr]
+    assert sorted((m["line"], m["text"]) for m in messages) == [("14", "Second message."), ("M1", "Premier message.")]
 
 
 async def test_last_favourite_removed(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
