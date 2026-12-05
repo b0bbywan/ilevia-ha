@@ -25,7 +25,8 @@ de Lille), from the MEL open data API. No API key needed.
   and messages without an announced end are not read yet.
 - **Closed stops**: each favourite stop also counts the messages saying it is not served
   or moved (found in the message text, which is where the network writes it).
-- A diagnostic sensor gives the time of the latest traffic message on the network.
+- A diagnostic sensor gives the time of the latest traffic message on the network, and
+  that message (its line, text and links) as an attribute.
 - Only favourites are queried: one request per minute for every favourite stop at once,
   one every 2 minutes for the traffic messages (a metro incident can be over in a few minutes).
 
