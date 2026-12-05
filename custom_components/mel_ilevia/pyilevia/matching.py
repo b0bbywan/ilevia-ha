@@ -1,4 +1,4 @@
-"""Which disruptions concern a line, and which ones concern a stop.
+"""Which disruptions concern a line, a direction, and which ones concern a stop.
 
 Disruptions target lines (``LineRef``). A stop that is skipped or moved is usually
 only told in the message text ("L'arrêt Rihour n'est pas desservi et reporté à la
@@ -15,6 +15,15 @@ Gare Lille Flandres"), so stop matching works in two steps:
    lines as ``known_names`` (:meth:`IleviaClient.get_stops_on_lines`).
 
 The text step is a heuristic, hence :class:`MatchSource` on every stop match.
+
+Line messages are not split by direction either, but a message restricted to some
+directions opens its passages with them ("► En direction de Marquette les Voiles, les
+arrêts ... ne sont pas desservis", "Uniquement en direction de X, ...", "le trafic est
+ralenti en direction de Roubaix/Tourcoing"): :func:`directions`. Elsewhere "en direction
+de" only locates a stop ("reportez-vous à l'arrêt X desservi en direction de Y") and is
+ignored. :func:`concerns_destination` drops a message only when every direction it
+names is another known destination of the line: names are towns as often as termini
+("Roubaix" for "EUROTELEPORT"), and an unknown name keeps the message.
 Messages are published, not necessarily in effect (see :attr:`Disruption.expires_at`).
 """
 
@@ -49,6 +58,22 @@ _CLOSURE_BEFORE = re.compile(
 )
 _REPLACEMENT = re.compile(r"\breport\w*\b")
 _MIN_NAME_LENGTH = 4
+
+# On the raw text. A direction scopes a passage when it opens a statement (start, bullet,
+# colon, full stop), possibly after "uniquement", or follows the verb ("est ralenti en
+# direction de"). Its name ends at a clause ("uniquement", "jusqu'à", "l'arrêt ..."), at
+# punctuation, or at a full stop opening a sentence (". Vous"), not at the one of an
+# abbreviation ("C.H. DRON", "V. d'Ascq"). "A/B" names two directions.
+_BULLETS = "►▶➡👉•"
+_DIRECTION_NAME_END = (
+    rf"(?=\s*(?:\buniquement\b|\bjusqu|\bl['\u2019]\s*arr[eê]t|\bles\s+arr[eê]ts\b|[,:;({_BULLETS}\n]|$)"
+    r"|\.(?-i:\s*[A-ZÀ-Ý][a-zà-ÿ]|\s*$))"
+)
+_DIRECTION = re.compile(
+    rf"(?:^|[{_BULLETS}:.;!]\s*|\b(?:est|sont)\s+\w+\s+)(?:uniquement\s+)?(?:en\s+direction\s+de|vers)\s+"
+    rf"(?P<name>[^,:;({_BULLETS}\n]+?){_DIRECTION_NAME_END}",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 class MatchSource(StrEnum):
@@ -154,6 +179,41 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
             if _CLOSURE_AFTER.search(after) or _CLOSURE_BEFORE.search(before):
                 return True
     return False
+
+
+def directions(text: str) -> tuple[str, ...]:
+    """The directions a message is restricted to, as written; empty when it names none."""
+    names = (name.strip() for match in _DIRECTION.finditer(text) for name in match["name"].split("/"))
+    return tuple(dict.fromkeys(name for name in names if name))
+
+
+def concerns_destination(disruption: Disruption, destination: str, *, other_destinations: Iterable[str] = ()) -> bool:
+    """Whether a line message concerns the departures towards ``destination``.
+
+    False only when every direction the message names is one of ``other_destinations``
+    (the line's other destinations at the stop, from live departures): a message naming
+    no direction, ``destination``, or a direction not known there, is kept.
+    """
+    names = directions(disruption.text)
+    if not names or any(_same_place(name, destination) for name in names):
+        return True
+    others = list(other_destinations)
+    return not all(any(_same_place(name, other) for other in others) for name in names)
+
+
+def _same_place(first: str, second: str) -> bool:
+    """Whether two names agree word for word as far as the shorter goes, in any order.
+
+    "Wattignies" and "WATTIGNIES MARAIS" agree; so do abbreviations ("4 CANTONS STADE P.
+    MAUROY" against "4 Cantons Stade Pierre Mauroy").
+    """
+    shorter, longer = sorted((normalize(first).split(), normalize(second).split()), key=len)
+    return bool(shorter) and all(any(_same_word(word, other) for other in longer) for word in shorter)
+
+
+def _same_word(first: str, second: str) -> bool:
+    """Equal, or one is an abbreviation of the other ("p" for "pierre", "hipp" for "hippodrome")."""
+    return first.startswith(second) or second.startswith(first)
 
 
 def _word_pattern(name: str) -> re.Pattern[str]:

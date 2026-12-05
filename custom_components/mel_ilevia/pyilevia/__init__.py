@@ -25,7 +25,17 @@ from .errors import (
     IleviaTooManyResultsError,
 )
 from .incidents import Incident, IncidentKind, parse_incident
-from .matching import MatchSource, StopDisruption, distinct, for_line, for_stop, mentions_closed_stop, unexpired
+from .matching import (
+    MatchSource,
+    StopDisruption,
+    concerns_destination,
+    directions,
+    distinct,
+    for_line,
+    for_stop,
+    mentions_closed_stop,
+    unexpired,
+)
 from .models import (
     Departure,
     Disruption,
@@ -67,7 +77,9 @@ __all__ = [
     "StopDisruption",
     "TransportMode",
     "__version__",
+    "concerns_destination",
     "destination_key",
+    "directions",
     "distinct",
     "for_line",
     "for_stop",

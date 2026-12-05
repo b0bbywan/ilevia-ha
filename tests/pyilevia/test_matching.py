@@ -11,6 +11,8 @@ from pyilevia import (
     Quay,
     Stop,
     StopDisruption,
+    concerns_destination,
+    directions,
     distinct,
     for_line,
     for_stop,
@@ -224,3 +226,121 @@ class TestForStop:
         )
         # Every line of the network, metro included: the station is only ever a replacement.
         assert for_stop(disruptions, gare, line_codes=[d.line_code for d in disruptions if d.line_code]) == []
+
+
+# Real messages, collected from the feed (2026-08 to 2026-12).
+DEVIATION_14 = (
+    "Actuellement, en raison d'un stationnement gênant , votre ligne est déviée :\n► En direction de Marquette les "
+    "Voiles, les arrêts Lycée Louis Pasteur, Thionville et Caserne Kléber ne sont pas desservis.\nVous pouvez vous "
+    "reporter aux arrêts Gare Lille Flandres et Ramadier."
+)
+TERMINUS_10 = (
+    "Actuellement, en raison d’une intervention des forces de l'ordre, le terminus Gare Lille Flandres est déplacé rue "
+    "des Cannoniers à l'arrêt de la ligne 14 en direction de Marquette les Voiles."
+)
+WORKS_L2 = (
+    "Jusqu'au 31/12/26 inclus, en raison de travaux :► En direction de Loos les Oliveaux, les arrêts Barbusse, La "
+    "Marlière, Châtelet et La Paix ne sont pas desservis. Vous pouvez vous reporter à l’arrêt Barbusse desservi en "
+    "direction de Wattignies ou à l’arrêt provisoire situé rue des Frères Lumières.► En direction de Wattignies Centre "
+    "Commercial, les arrêts Loos Les Oliveaux, Collège Descartes, La Paix et Châtelet ne sont pas desservis. Vous "
+    "pouvez vous reporter à l’arrêt Loos les Oliveaux desservi en direction de Loos Les Oliveaux qui devient le "
+    "terminus provisoire de votre ligne ou La Marlière."
+)
+CONCERT_L1 = (
+    "Le 29/08/26 de 12h00 à la fin de service, uniquement pour les services desservant Wambrechies Château- en raison "
+    "du d'un concert:► Vers Wambrechies Château,l'arrêt Wambrechies Château n'est pas desservi.Vous pouvez vous "
+    "reporter à l'arrêt Petit Paradis (en direction de Château) qui devient le terminus provisoire.► Vers Fâches, les "
+    "arrêts Wambrechies Petit paradis et Wambrechies Château ne sont pas desservis.Vous pouvez vous reporter à "
+    "l'arrêt Pasteur."
+)
+WORKS_13 = (
+    "Jusqu'au 30/08 inclus, en raison de travaux :► Vers V. d’Ascq Hôtel de Ville les arrêts Boulevard de Mons et "
+    "Parmentier ne sont pas desservis.Vous pouvez vous reporter aux arrêts Campus,Faidherbe ainsi qu'à l'arrêt "
+    "Boulevard de Mons en direction de Lille Five."
+)
+TRAM_SLOWED = (
+    "Actuellement, en raison d'un incident voyageur, le trafic tramway est ralenti en direction de Roubaix/Tourcoing."
+)
+
+
+class TestDirections:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            (DEVIATION_14, ("Marquette les Voiles",)),
+            # Each passage opens with its direction; "desservi en direction de" only locates a stop.
+            (WORKS_L2, ("Loos les Oliveaux", "Wattignies Centre Commercial")),
+            # "Vers", a missing space, a stop in brackets "(en direction de Château)".
+            (CONCERT_L1, ("Wambrechies Château", "Fâches")),
+            # An abbreviation, no comma before the stops.
+            (WORKS_13, ("V. d’Ascq Hôtel de Ville",)),
+            ("►Vers Wattrelos Centre l'arrêt Henri Carette est reporté 30 métres plus loin.", ("Wattrelos Centre",)),
+            # After the verb; "A/B" is two directions.
+            (TRAM_SLOWED, ("Roubaix", "Tourcoing")),
+            (
+                "En raison d'un défaut de porte, la ligne 2 du métro est interrompue uniquement en direction de C.H. "
+                "DRON jusque 22h 55 environ. ilévia vous prie de l'excuser.",
+                ("C.H. DRON",),
+            ),
+            (
+                "Lignes de nuit :\n► Uniquement en direction de Neuville Promenade de Flandres, "
+                "l'arrêt Watt est reporté.",
+                ("Neuville Promenade de Flandres",),
+            ),
+        ],
+    )
+    def test_directions(self, text, expected):
+        assert directions(text) == expected
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Another line's stop, located by its direction.
+            TERMINUS_10,
+            # A cancelled departure "from A to B".
+            "Ce vendredi 4/12, le départ suivant n'est pas réalisé :▶De Wervicq Curie vers Armentières J. Rostand : "
+            "06h55.",
+            "Derniers départs de Gare Lille Flandres à 00h25 vers Roubaix et 00h35 vers Tourcoing.",
+            "Fermeture de la station Gare Lille Flandres à 00h30 dans toutes les directions.",
+            "l'ensemble des équipements du quai direction Lille de la station Villa Cavrois sont indisponibles.",
+        ],
+    )
+    def test_no_direction(self, text):
+        assert directions(text) == ()
+
+
+class TestConcernsDestination:
+    # Line 14 at Gare Lille Flandres.
+    OTHERS = ("MARQUETTE LES VOILES", "WATTIGNIES CIMETIERE", "WATTIGNIES MARAIS")
+
+    def _concerns(self, text: str, destination: str, others=OTHERS) -> bool:
+        return concerns_destination(_disruption("ILEVIA:LineRef::14:LOC", text), destination, other_destinations=others)
+
+    def test_its_own_direction(self):
+        assert self._concerns(DEVIATION_14, "MARQUETTE LES VOILES")
+
+    def test_the_other_direction(self):
+        assert not self._concerns(DEVIATION_14, "WATTIGNIES MARAIS")
+        assert not self._concerns(DEVIATION_14, "WATTIGNIES CIMETIERE")
+
+    def test_a_town_covers_its_termini(self):
+        text = "► En direction de Wattignies uniquement, l'arrêt Bas Jardin n'est pas desservi."
+        assert self._concerns(text, "WATTIGNIES CIMETIERE")
+        assert not self._concerns(text, "MARQUETTE LES VOILES")
+
+    def test_no_direction_concerns_every_destination(self):
+        assert self._concerns(TERMINUS_10, "WATTIGNIES MARAIS")
+
+    def test_an_unknown_direction_keeps_the_message(self):
+        """ "Roubaix" is a town, the departures say "EUROTELEPORT": the tram message is kept."""
+        others = ("EUROTELEPORT", "TOURCOING CENTRE")
+        assert self._concerns(TRAM_SLOWED, "EUROTELEPORT", others)
+        assert self._concerns(TRAM_SLOWED, "TOURCOING CENTRE", others)
+
+    def test_without_other_destinations_nothing_is_dropped(self):
+        assert self._concerns(DEVIATION_14, "WATTIGNIES MARAIS", others=())
+
+    def test_abbreviations(self):
+        text = "► En direction de 4 Cantons Stade Pierre Mauroy, l'arrêt Pont de Bois n'est pas desservi."
+        assert self._concerns(text, "4 CANTONS STADE P. MAUROY", others=("LEERS CENTRE COMMERCIAL",))
+        assert not self._concerns(text, "LEERS CENTRE COMMERCIAL", others=("4 CANTONS STADE P. MAUROY",))
