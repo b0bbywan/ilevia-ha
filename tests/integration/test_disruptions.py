@@ -1,4 +1,4 @@
-"""Traffic messages: favourite lines, metro state, closed favourite stops, the latest message."""
+"""Traffic messages: favourite lines, metro state, followed departures, closed favourite stops, the latest message."""
 
 from __future__ import annotations
 
@@ -272,6 +272,87 @@ async def test_no_state_for_a_bus_line(hass: HomeAssistant, catalog: LineCatalog
     registry = er.async_get(hass)
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{subentry_id}_messages") is not None
     assert registry.async_get_entity_id("sensor", DOMAIN, f"{subentry_id}_state") is None
+
+
+# ---------------------------------------------------------- followed departures
+DEVIATION_14 = (
+    "Actuellement, en raison d'un stationnement gênant , votre ligne est déviée :\n► En direction de Marquette les "
+    "Voiles, les arrêts Lycée Louis Pasteur, Thionville et Caserne Kléber ne sont pas desservis.\nVous pouvez vous "
+    "reporter aux arrêts Gare Lille Flandres et Ramadier."
+)
+
+
+def _departure_sensor(hass: HomeAssistant, entry: MockConfigEntry, unique_suffix: str) -> str:
+    subentry_id = next(iter(entry.subentries))
+    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{subentry_id}_{unique_suffix}")
+    assert entity_id is not None
+    return entity_id
+
+
+async def test_departure_messages(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    # The two recorded tram messages name no direction of their own ("quai direction Lille",
+    # "Roubaix vers Lille"): both concern every tram departure.
+    state = hass.states.get(_departure_sensor(hass, setup_integration, "tram_tourcoing_centre_next"))
+    assert state is not None
+    texts = [m["text"] for m in state.attributes["messages"]]
+    assert len(texts) == 2
+    assert any("Villa Cavrois" in text for text in texts)
+    assert state.attributes["messages"][0]["line"] == "TRAM"
+    assert (
+        hass.states.get(  # type: ignore[union-attr]
+            _departure_sensor(hass, setup_integration, "14_wattignies_marais_next")
+        ).attributes["messages"]
+        == []
+    )
+    entity = hass.data["entity_components"]["sensor"].get_entity(state.entity_id)
+    assert "messages" in entity._unrecorded_attributes
+
+
+async def test_departure_messages_of_other_directions_are_dropped(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    disruptions.append(_message("14", DEVIATION_14))
+    disruptions.append(
+        _message(
+            "14",
+            "► En direction de Wattignies, l'arrêt Bas Jardin n'est pas desservi.",
+            modified="2026-12-04T14:20:00Z",
+        )
+    )
+    disruptions.append(_message("14", "Votre ligne est déviée.", modified="2026-12-04T14:10:00Z"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(_departure_sensor(hass, config_entry, "14_wattignies_marais_next"))
+    # Towards Marquette les Voiles, a destination running at the stop: not this one.
+    assert [m["text"] for m in state.attributes["messages"]] == [  # type: ignore[union-attr]
+        "► En direction de Wattignies, l'arrêt Bas Jardin n'est pas desservi.",
+        "Votre ligne est déviée.",
+    ]
+
+
+async def test_departure_messages_follow_the_traffic_feed(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    entity_id = _departure_sensor(hass, setup_integration, "14_wattignies_marais_next")
+    disruptions.append(_message("14", "Votre ligne est déviée."))
+    departures = mock_client.get_departures.await_count
+    await setup_integration.runtime_data.disruptions.async_refresh()
+    await hass.async_block_till_done()
+    assert mock_client.get_departures.await_count == departures
+    assert [m["text"] for m in hass.states.get(entity_id).attributes["messages"]] == [  # type: ignore[union-attr]
+        "Votre ligne est déviée."
+    ]
+
+
+async def test_no_messages_on_the_following_departure(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    entity_id = _departure_sensor(hass, setup_integration, "tram_tourcoing_centre_following")
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert "messages" not in state.attributes
 
 
 # ------------------------------------------------------- closed favourite stops
