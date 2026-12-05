@@ -24,6 +24,7 @@ from .errors import (
     IleviaTimeoutError,
     IleviaTooManyResultsError,
 )
+from .incidents import Incident, IncidentKind, parse_incident
 from .matching import MatchSource, StopDisruption, distinct, for_line, for_stop, mentions_closed_stop, unexpired
 from .models import (
     Departure,
@@ -56,6 +57,8 @@ __all__ = [
     "IleviaResponseError",
     "IleviaTimeoutError",
     "IleviaTooManyResultsError",
+    "Incident",
+    "IncidentKind",
     "Line",
     "LineCatalog",
     "MatchSource",
@@ -69,6 +72,7 @@ __all__ = [
     "for_line",
     "for_stop",
     "mentions_closed_stop",
+    "parse_incident",
     "parse_reference",
     "unexpired",
     "upcoming",

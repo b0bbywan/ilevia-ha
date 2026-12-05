@@ -1,0 +1,133 @@
+"""Incidents in progress, on real messages (collected from the feed, dates in Paris time)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+import pytest
+from pyilevia import Disruption, IncidentKind, parse_incident
+from pyilevia._time import PARIS
+
+
+def _message(text: str, published: str, line: str = "ME1") -> Disruption:
+    """A message as the feed gives it: Paris time wrongly suffixed Z."""
+    return Disruption.from_dict(
+        {
+            "identifiant_perturbation": "test",
+            "cible": f"ILEVIA:LineRef::{line}:LOC",
+            "type_perturbation": "Information",
+            "message": text,
+            "date_modification": f"{published}Z",
+        }
+    )
+
+
+def _paris(day: int, hour: int, minute: int, month: int = 12) -> datetime:
+    return datetime(2026, month, day, hour, minute, tzinfo=PARIS)
+
+
+# 2026-12-05, collected.
+RAME = (
+    "En raison d'un défaut sur une rame , la ligne 1 du métro est interrompue jusque 13h 55 environ. "
+    'Calculez votre trajet alternatif dans la rubrique "itinéraire". '
+    "ilévia vous prie de l'excuser pour la gêne occasionnée."
+)
+RALENTIE = (
+    "En raison d'un incident technique, la ligne 1 du métro est ralentie jusque 05h15 environ. "
+    "Merci de votre compréhension."
+)
+# 2026-08-29, Wayback Machine snapshot of the feed.
+PORTE = (
+    "En raison d'un défaut de porte, la ligne 2 du métro est interrompue entre les stations LES PRES-EDGARD PISANI "
+    "et C.H. DRON en direction de C.H. DRON jusque 22h 55 environ. "
+    "ilévia vous prie de l'excuser pour la gêne occasionnée."
+)
+PORTE_UPDATE = (
+    "En raison d'un défaut de porte, la ligne 2 du métro est interrompue uniquement en direction de C.H. DRON "
+    "jusque 22h 55 environ. ilévia vous prie de l'excuser pour le gêne occasionnée."
+)
+
+
+class TestParseIncident:
+    def test_interrupted_line(self):
+        incident = parse_incident(_message(RAME, "2026-12-05T13:38:00"))
+        assert incident is not None
+        assert incident.kind is IncidentKind.INTERRUPTED
+        assert incident.until == _paris(5, 13, 55)
+        assert incident.cause == "défaut sur une rame"
+        assert incident.section is None
+        assert incident.direction is None
+
+    def test_slowed_line(self):
+        incident = parse_incident(_message(RALENTIE, "2026-12-05T05:04:00"))
+        assert incident is not None
+        assert incident.kind is IncidentKind.SLOWED
+        assert incident.until == _paris(5, 5, 15)
+        assert incident.cause == "incident technique"
+
+    def test_section_and_direction(self):
+        incident = parse_incident(_message(PORTE, "2026-08-29T22:42:00", line="ME2"))
+        assert incident is not None
+        assert incident.section == ("LES PRES-EDGARD PISANI", "C.H. DRON")
+        assert incident.direction == "C.H. DRON"
+        assert incident.until == _paris(29, 22, 55, month=8)
+        assert incident.cause == "défaut de porte"
+
+    def test_direction_only(self):
+        incident = parse_incident(_message(PORTE_UPDATE, "2026-08-29T22:44:00", line="ME2"))
+        assert incident is not None
+        assert incident.section is None
+        assert incident.direction == "C.H. DRON"
+
+    def test_html_message(self):
+        incident = parse_incident(_message(f"<p><b>Info</b> : {RAME}</p>", "2026-12-05T13:38:00"))
+        assert incident is not None and incident.until == _paris(5, 13, 55)
+
+    def test_end_after_midnight(self):
+        text = "En raison d'un incident technique, la ligne 1 du métro est interrompue jusque 00h30 environ."
+        incident = parse_incident(_message(text, "2026-12-05T23:50:00"))
+        assert incident is not None and incident.until == _paris(6, 0, 30)
+
+    def test_republished_after_its_end(self):
+        """Republished in the night, "jusque 23h00" is the evening before, not the coming one."""
+        text = "En raison d'un incident technique, la ligne 1 du métro est interrompue jusque 23h00 environ."
+        incident = parse_incident(_message(text, "2026-12-06T03:12:00"))
+        assert incident is not None and incident.until == _paris(5, 23, 0)
+
+    def test_hour_without_minutes(self):
+        text = "En raison d'un défaut du pilote automatique, la ligne 1 du métro est interrompue jusque 22h environ."
+        incident = parse_incident(_message(text, "2026-12-03T21:10:00"))
+        assert incident is not None and incident.until == _paris(3, 22, 0)
+        assert incident.cause == "défaut du pilote automatique"
+
+    def test_is_over(self):
+        incident = parse_incident(_message(RAME, "2026-12-05T13:38:00"))
+        assert incident is not None
+        assert not incident.is_over(_paris(5, 13, 54))
+        assert incident.is_over(_paris(5, 13, 55))
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # Planned closure: no real-time phrasing.
+            "🚧 INTERRUPTIONS DE LA LIGNE 1 DU METRO 🚧 la ligne 1 du métro ne circulera pas : Les dimanches 6 et "
+            "13 décembre ► interruption uniquement de 22h30 à la fin de service.",
+            # Companions of an interruption.
+            "En cas d'activation, les Bus Relais Métro ne desservent pas la station : ► Rihour => report à Gare "
+            "Lille Flandres ou à République Beaux Arts.",
+            "LORS DES INTERRUPTIONS DE LA LIGNE 1 DU METRO 👉 L'arrêt Rihour n'est pas desservi et reporté à la "
+            "Gare Lille Flandres.",
+            # Interrupted, but no announced end.
+            "En raison d'un défaut de porte, la ligne 2 du métro est interrompue entre les stations A et B.",
+            # A bus detour.
+            "Actuellement , en raison d'un stationnement gênant , votre ligne est déviée : ► En direction de "
+            "Marquette les Voiles , les arrêts Lycée Louis Pasteur, Thionville et Caserne Kléber ne sont pas "
+            "desservis.",
+        ],
+    )
+    def test_not_an_incident(self, text):
+        assert parse_incident(_message(text, "2026-12-05T10:00:00")) is None
+
+    def test_no_publication_time(self):
+        message = Disruption.from_dict({"cible": "ILEVIA:LineRef::ME1:LOC", "message": RAME})
+        assert parse_incident(message) is None
