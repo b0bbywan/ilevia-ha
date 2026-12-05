@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import yaml
+
 from custom_components.mel_ilevia.const import DOMAIN
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +28,7 @@ def test_manifest():
     assert manifest["categories"] == ["vehicles_transport.public_transport"]  # as the core transport integrations
     # pyilevia is embedded: nothing to install until it is extracted to PyPI.
     assert manifest["requirements"] == []
+    assert manifest["quality_scale"] == "silver"  # see quality_scale.yaml
 
 
 def test_hacs_zip_matches_domain():
@@ -67,3 +70,15 @@ def test_every_sensor_translation_has_an_icon():
     icons = _json(INTEGRATION / "icons.json")["entity"]["sensor"]
     names = _json(INTEGRATION / "translations" / "en.json")["entity"]["sensor"]
     assert set(icons) == set(names)
+
+
+def test_quality_scale():
+    """Same format as hassfest checks for core integrations (it skips custom ones)."""
+    rules = yaml.safe_load((INTEGRATION / "quality_scale.yaml").read_text(encoding="utf-8"))["rules"]
+    assert len(rules) == 54  # every rule of the scale, as of Home Assistant 2026.12
+    for name, rule in rules.items():
+        if isinstance(rule, str):
+            assert rule in {"done", "todo"}, name
+        else:
+            assert rule["status"] in {"done", "todo", "exempt"}, name
+            assert rule["comment"].strip(), name
