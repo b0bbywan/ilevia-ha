@@ -95,21 +95,26 @@ content: >-
 For a followed metro line, here M1: its state as a tile, the incident in progress (shown
 only then), and its messages. Entity ids follow the language of the instance:
 `sensor.ilevia_m1_state` and `sensor.ilevia_m1_traffic_messages` in English,
-`sensor.ilevia_m1_etat` and `sensor.ilevia_m1_messages_trafic` in French.
+`sensor.ilevia_m1_etat` and `sensor.ilevia_m1_messages_trafic` in French. Replace them
+in the four places marked below, the two templates included.
 
 ```yaml
 type: vertical-stack
 cards:
   - type: tile
-    entity: sensor.ilevia_m1_state
+    entity: sensor.ilevia_m1_state  # 1. French: sensor.ilevia_m1_etat
     name: Metro M1
   - type: conditional
     conditions:
       - condition: state
-        entity: sensor.ilevia_m1_state
-        state_not: no_incident
+        entity: sensor.ilevia_m1_state  # 2. French: sensor.ilevia_m1_etat
+        # Listed rather than "state_not: no_incident", which a mistyped id would meet.
+        state:
+          - slowed
+          - interrupted
     card:
       type: markdown
+      # 3. The state sensor again, on the first line of the template.
       content: >-
         {%- set s = 'sensor.ilevia_m1_state' -%}
         {%- set until = as_timestamp(state_attr(s, 'until')) | timestamp_custom('%H:%M') -%}
@@ -121,6 +126,7 @@ cards:
         </ha-alert>
   - type: markdown
     title: M1 messages
+    # 4. French: sensor.ilevia_m1_messages_trafic
     content: >-
       {%- for m in state_attr('sensor.ilevia_m1_traffic_messages', 'messages') or [] %}
       {% if m.details %}<details><summary>{{ m.summary }}</summary>{{ m.details }}</details>{% else %}<div>{{ m.summary }}</div>{% endif %}
@@ -129,8 +135,10 @@ cards:
 
 During an interruption announced "jusque 15h10", the second card reads *Interrupted
 until 15:10 — Défaut sur une rame, between GARE LILLE FLANDRES and RIHOUR, towards
-CHU-EURASANTE*, and disappears at 15:10. The messages card lists what is *published*:
-the incident message stays there for hours after its end, the state does not.
+CHU-EURASANTE*, and disappears at 15:10. The card editor's preview always shows a
+conditional card, an empty one without incident: on the dashboard it is hidden. The
+messages card lists what is *published*: the incident message stays there for hours after
+its end, the state does not.
 
 ## Removal
 
