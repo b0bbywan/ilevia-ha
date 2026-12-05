@@ -13,7 +13,10 @@ de Lille), from the MEL open data API. No API key needed.
 - **Favourite stops**: follow line + destination pairs at a bus or tram stop (e.g.
   *Gare Lille Flandres · 14 → Wattignies Marais*). Each pair gets a sensor with the time
   of its next departure (Home Assistant shows "in 4 minutes"), the next three times as an
-  attribute, and a disabled-by-default sensor for the following departure.
+  attribute, and a disabled-by-default sensor for the following departure. The next
+  departure also carries the traffic messages of its line as an attribute, without those
+  restricted to another direction ("► En direction de Marquette les Voiles, …" is not shown
+  on *14 → Wattignies Marais*).
 - **Favourite lines**, metro included: the number of traffic messages published on the
   line, their texts and links as an attribute. The only way to follow the metro, which
   has no real-time departures.

@@ -96,6 +96,13 @@ l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and 
 name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from
 `get_stops_on_lines`). Each match carries `MatchSource.TARGET` / `TEXT`. Test new phrasings against real messages in `test_matching.py`.
 
+Directions: `directions(text)` reads the directions a message is restricted to, only where one opens a passage
+("► En direction de X, …", "Uniquement en direction de X", "est ralenti en direction de A/B"), never where it locates
+a stop ("reportez-vous à l'arrêt Y desservi en direction de X", "de A vers B : 06h55"). `concerns_destination` drops
+a message for a destination only when every named direction is *another known destination* of the line at the stop
+(live departures + followed pairs): names are towns as often as termini ("Roubaix" for `EUROTELEPORT`), so an
+unknown name keeps the message. Names compare word by word, in any order, prefixes allowed ("P." = "Pierre").
+
 ### Integration (`custom_components/mel_ilevia/`)
 
 - One config entry (`single_config_entry`, nothing to type), favourites are **config subentries**:
@@ -112,7 +119,9 @@ name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres";
   reloads the entry (update listener).
 - `sensor.py`: per followed pair, `next` and `following` (disabled) timestamp sensors, unique_id
   `{subentry_id}_{slug(line)}_{slug(destination_key)}_{next|following}`, device per subentry
-  (`DeviceEntryType.SERVICE`). Entities re-apply `upcoming()` on render and schedule a re-render at the next
+  (`DeviceEntryType.SERVICE`). `next` also carries its line's messages filtered by `concerns_destination` (attribute
+  `messages`, unrecorded, refreshed by the disruptions coordinator too, as other integrations attach remarks to
+  departures). Entities re-apply `upcoming()` on render and schedule a re-render at the next
   departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
   Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
   Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
