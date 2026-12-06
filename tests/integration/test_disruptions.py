@@ -197,6 +197,7 @@ async def test_no_incident(hass: HomeAssistant, setup_integration: MockConfigEnt
     assert state.state == "no_incident"
     assert state.name == "ilévia M1 State"
     assert state.attributes["options"] == ["no_incident", "slowed", "interrupted"]
+    assert "since" not in state.attributes
     assert "until" not in state.attributes
 
 
@@ -221,6 +222,7 @@ async def test_interrupted_until_the_announced_end(
     assert state is not None
     assert state.state == "interrupted"
     assert state.attributes["cause"] == "défaut sur une rame"
+    assert state.attributes["since"] == _utc(14, 40)
     assert state.attributes["until"] == _utc(14, 49)
     assert state.attributes["section"] == ["GARE LILLE FLANDRES", "RIHOUR"]
     assert state.attributes["direction"] == "CHU-EURASANTE"
@@ -246,6 +248,7 @@ async def test_interrupted_beats_slowed(
     await hass.async_block_till_done()
     state = hass.states.get(METRO_STATE)
     assert state.state == "interrupted"  # type: ignore[union-attr]
+    assert state.attributes["since"] == _utc(14, 30)  # type: ignore[union-attr]
     assert state.attributes["until"] == _utc(15, 30)  # type: ignore[union-attr]
 
 
