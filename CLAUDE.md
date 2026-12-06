@@ -132,7 +132,8 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   messages published then as attribute, on an entry-level `ilévia` device so its entity id is
   `sensor.ilevia_latest_traffic_message`). Metro lines only:
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
-  worst then newest incident not past its announced end; re-renders at that end. Base classes in
+  worst then newest incident not past its announced end (attributes `cause`, `since` = the message's publication,
+  the feed having no start, `until`, `section`, `direction`); re-renders at that end. Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:

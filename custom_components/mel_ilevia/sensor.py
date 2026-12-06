@@ -398,8 +398,11 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         if not incidents:
             return {}
         incident = incidents[0]
+        published = incident.disruption.updated_at
         return {
             "cause": incident.cause,
+            # The feed has no start: a message is published within minutes of the incident.
+            "since": dt_util.as_utc(published).isoformat() if published else None,
             "until": dt_util.as_utc(incident.until).isoformat(),
             "section": list(incident.section) if incident.section else None,
             "direction": incident.direction,

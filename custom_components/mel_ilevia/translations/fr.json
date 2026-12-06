@@ -123,6 +123,9 @@
           "cause": {
             "name": "Cause"
           },
+          "since": {
+            "name": "Depuis"
+          },
           "until": {
             "name": "Jusqu'à"
           },
