@@ -21,12 +21,15 @@ de Lille), from the MEL open data API. No API key needed.
   line, their texts and links as an attribute. The only way to follow the metro, which
   has no real-time departures.
 - **Metro state**: a followed metro line also gets a *no incident* / *slowed* /
-  *interrupted* sensor, with the cause, since when (the message's publication: the feed
-  gives no start), the announced end, and the section and direction when the message
-  gives them. It reads the real-time incident messages ("…la ligne 1 du
-  métro est interrompue jusque 13h55 environ") and goes back to *no incident* at the
-  announced end, even though the message stays published for hours. Planned closures
-  and messages without an announced end are not read yet.
+  *interrupted* sensor, with the cause, since when (the announced start, else the
+  message's publication: the feed gives no start), the announced end, and the section
+  and direction when the message gives them. It reads the real-time incident messages
+  ("…la ligne 1 du métro est interrompue jusque 13h55 environ") and goes back to *no
+  incident* at the announced end, even though the message stays published for hours.
+  It also reads tonight's interruptions ("► interruption de 22h30 à la fin de service"):
+  interrupted from 22:30, with no end time, until the service resumes in the morning.
+  Closures planned for given days ("les dimanches 6 et 13 décembre") and messages
+  without an announced end are not read yet.
 - **Closed stops**: each favourite stop also counts the messages saying it is not served
   or moved (found in the message text, which is where the network writes it).
 - A diagnostic sensor gives the time of the latest traffic message on the network, and
@@ -129,9 +132,13 @@ cards:
         {#- Rendered even while the card is hidden: no attribute without incident. -#}
         {%- set since = state_attr(s, 'since') -%}
         {%- set until = state_attr(s, 'until') -%}
+        {%- set start = ' since ' ~ as_timestamp(since) | timestamp_custom('%H:%M') if since else '' -%}
+        {%- set end = ' until ' ~ as_timestamp(until) | timestamp_custom('%H:%M') if until else ' until the end of service' -%}
+        {#- Upper case first only: "Essais Alstom en cours" keeps its name. -#}
+        {%- set cause = state_attr(s, 'cause') or 'incident' -%}
         <ha-alert alert-type="{{ 'error' if is_state(s, 'interrupted') else 'warning' }}"
-        title="{{ state_translated(s) }}{% if since %} since {{ as_timestamp(since) | timestamp_custom('%H:%M') }}{% endif %}{% if until %} until {{ as_timestamp(until) | timestamp_custom('%H:%M') }}{% endif %}">
-        {{- (state_attr(s, 'cause') or 'Incident') | capitalize -}}
+        title="{{ state_translated(s) }}{{ start }}{{ end }}">
+        {{- cause[:1] | upper }}{{ cause[1:] -}}
         {%- if state_attr(s, 'section') %}, between {{ state_attr(s, 'section') | join(' and ') }}{% endif -%}
         {%- if state_attr(s, 'direction') %}, towards {{ state_attr(s, 'direction') }}{% endif -%}
         </ha-alert>
