@@ -50,13 +50,13 @@ tests, in contrast, must import it as `custom_components.mel_ilevia.pyilevia` (o
 test process, or `isinstance`/`except` checks break).
 
 Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `get_departures`,
-`get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py`
-(disruption ↔ line / stop, `distinct` republished copies), `incidents.py` (`parse_incident`: real-time incident
-phrasing, kind / cause / section / direction / announced end), `_ogc.py` (CQL, pagination via `next` links, error
-mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison, `split_summary` →
-`Disruption.summary` / `.details`: first statement up to a line break, bullet or sentence, "Actuellement" dropped,
-cut at 110 characters between words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃
-`IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
+`get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py` (disruption ↔ line /
+stop, `distinct` republished copies), `incidents.py` (`parse_incident`: real-time incident phrasing, kind / cause
+/ section / direction / announced end; tonight's interruptions to the end of service), `_ogc.py` (CQL, pagination
+via `next` links, error mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison,
+`split_summary` → `Disruption.summary` / `.details`: first statement up to a line break, bullet or sentence,
+"Actuellement" dropped, cut at 110 characters between words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError`
+⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
 
 ### API quirks (all verified live, all handled in pyilevia)
 
@@ -85,8 +85,12 @@ cut at 110 characters between words), `errors.py` (`IleviaError` ⊃ `IleviaConn
 - **Real-time incidents** follow one phrasing: "En raison de <cause>, la ligne N du métro est interrompue|ralentie
   [entre les stations A et B] [(uniquement) en direction de X] jusque HHhMM environ" (`13h 55`, `05h15`, `22h`).
   The message stays published hours after that end, and is republished at night with a new `date_modification`:
-  the end is the announced time closest to the publication (`_announced_end`). Item ids are not stable either
+  the end is the announced time closest to the publication (`_closest`). Item ids are not stable either
   (the whole feed got new ids on 2026-12-04 at 23:04 with unchanged texts): identify messages by text.
+  Tonight's interruptions read "<cause> :\n► interruption de HHhMM à la fin de service" (published as they
+  begin, 2026-12-06 22:30): interrupted from that time until 05:00 (`_SERVICE_RESUMES`; the end of service has no
+  time in the feed, the first metro leaves after 5:00), `until_end_of_service`. With a day or month in the text
+  ("les dimanches 6 et 13 décembre") it is a planned closure, not read.
 
 ### Stop disruptions (`matching.py`)
 
@@ -132,8 +136,9 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   messages published then as attribute, on an entry-level `ilévia` device so its entity id is
   `sensor.ilevia_latest_traffic_message`). Metro lines only:
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
-  worst then newest incident not past its announced end (attributes `cause`, `since` = the message's publication,
-  the feed having no start, `until`, `section`, `direction`); re-renders at that end. Base classes in
+  worst then newest incident started and not past its announced end (attributes `cause`, `since` = the announced
+  start, else the message's publication, the feed having no start, `until` (None for "fin de service"), `section`,
+  `direction`); re-renders at the next start or end (`Incident.next_change`). Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
