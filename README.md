@@ -21,8 +21,9 @@ de Lille), from the MEL open data API. No API key needed.
   line, their texts and links as an attribute. The only way to follow the metro, which
   has no real-time departures.
 - **Metro state**: a followed metro line also gets a *no incident* / *slowed* /
-  *interrupted* sensor, with the cause, the announced end, and the section and direction
-  when the message gives them. It reads the real-time incident messages ("…la ligne 1 du
+  *interrupted* sensor, with the cause, since when (the message's publication: the feed
+  gives no start), the announced end, and the section and direction when the message
+  gives them. It reads the real-time incident messages ("…la ligne 1 du
   métro est interrompue jusque 13h55 environ") and goes back to *no incident* at the
   announced end, even though the message stays published for hours. Planned closures
   and messages without an announced end are not read yet.
@@ -72,8 +73,10 @@ outlive the incident it reports.
 Every `messages` attribute (line, stop, departure and latest message sensors) lists the
 messages with their full `text`, a one-line `summary` (the first statement, without the
 leading "Actuellement", at most 110 characters) and the `details` that follow it (empty
-when the summary says it all). A Markdown card can then show them compactly, one line per
-message, the rest unfolded on click; for a stop (adapt the entity prefix):
+when the summary says it all), and when it was `updated`. A Markdown card can then show
+them compactly, one line per message with its publication time ("yesterday 13:38": a
+message stays published 24 hours, an incident of yesterday would otherwise look current),
+the rest unfolded on click; for a stop (adapt the entity prefix):
 
 ```yaml
 type: markdown
@@ -84,11 +87,17 @@ content: >-
        | select('search', '^sensor\.gare_lille_flandres_') -%}
   {%- for m in state_attr(s, 'messages') or [] if m.text not in ns.seen -%}
   {%- set ns.seen = ns.seen + [m.text] %}
-  {% if m.details %}<details><summary><b>{{ m.line }}</b> {{ m.summary }}</summary>{{ m.details }}</details>{% else %}<div><b>{{ m.line }}</b> {{ m.summary }}</div>{% endif %}
+  {%- set t = as_local(as_datetime(m.updated)) %}
+  {%- set days = (now().date() - t.date()).days %}
+  {%- set when = t.strftime('%H:%M') if days == 0 else ('yesterday ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
+  {% if ns.seen | count > 1 %}<hr>{% endif %}{% if m.details %}<details><summary><b>{{ m.line }}</b> {{ when }} · {{ m.summary }}</summary>{{ m.details | replace('\n', '<br>') }}</details>{% else %}<div><b>{{ m.line }}</b> {{ when }} · {{ m.summary }}</div>{% endif %}
   {%- endfor -%}
   {%- endfor -%}
   {%- if not ns.seen %}No message.{% endif %}
 ```
+
+The line breaks of the details become `<br>` (a Markdown card joins the lines of HTML),
+and a rule separates the messages, unfolded or not.
 
 #### Metro line
 
@@ -117,9 +126,11 @@ cards:
       # 3. The state sensor again, on the first line of the template.
       content: >-
         {%- set s = 'sensor.ilevia_m1_state' -%}
-        {%- set until = as_timestamp(state_attr(s, 'until')) | timestamp_custom('%H:%M') -%}
+        {#- Rendered even while the card is hidden: no attribute without incident. -#}
+        {%- set since = state_attr(s, 'since') -%}
+        {%- set until = state_attr(s, 'until') -%}
         <ha-alert alert-type="{{ 'error' if is_state(s, 'interrupted') else 'warning' }}"
-        title="{{ state_translated(s) }} until {{ until }}">
+        title="{{ state_translated(s) }}{% if since %} since {{ as_timestamp(since) | timestamp_custom('%H:%M') }}{% endif %}{% if until %} until {{ as_timestamp(until) | timestamp_custom('%H:%M') }}{% endif %}">
         {{- (state_attr(s, 'cause') or 'Incident') | capitalize -}}
         {%- if state_attr(s, 'section') %}, between {{ state_attr(s, 'section') | join(' and ') }}{% endif -%}
         {%- if state_attr(s, 'direction') %}, towards {{ state_attr(s, 'direction') }}{% endif -%}
@@ -129,16 +140,20 @@ cards:
     # 4. French: sensor.ilevia_m1_messages_trafic
     content: >-
       {%- for m in state_attr('sensor.ilevia_m1_traffic_messages', 'messages') or [] %}
-      {% if m.details %}<details><summary>{{ m.summary }}</summary>{{ m.details }}</details>{% else %}<div>{{ m.summary }}</div>{% endif %}
+      {%- set t = as_local(as_datetime(m.updated)) %}
+      {%- set days = (now().date() - t.date()).days %}
+      {%- set when = t.strftime('%H:%M') if days == 0 else ('yesterday ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
+      {% if not loop.first %}<hr>{% endif %}{% if m.details %}<details><summary><b>{{ when }}</b> · {{ m.summary }}</summary>{{ m.details | replace('\n', '<br>') }}</details>{% else %}<div><b>{{ when }}</b> · {{ m.summary }}</div>{% endif %}
       {%- else %}No message.{% endfor %}
 ```
 
-During an interruption announced "jusque 15h10", the second card reads *Interrupted
-until 15:10 — Défaut sur une rame, between GARE LILLE FLANDRES and RIHOUR, towards
-CHU-EURASANTE*, and disappears at 15:10. The card editor's preview always shows a
-conditional card, an empty one without incident: on the dashboard it is hidden. The
-messages card lists what is *published*: the incident message stays there for hours after
-its end, the state does not.
+During an interruption published at 14:52 and announced "jusque 15h10", the second card
+reads *Interrupted since 14:52 until 15:10 — Défaut sur une rame, between GARE LILLE
+FLANDRES and RIHOUR, towards CHU-EURASANTE*, and disappears at 15:10. The card editor's
+preview always shows a conditional card, an empty one without incident: on the dashboard
+it is hidden. The messages card lists what is *published*: the incident message stays there for hours after
+its end, the state does not. A planned closure is republished every night: its time is
+that of the last publication, not of the closure.
 
 ## Removal
 
