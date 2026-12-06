@@ -238,6 +238,43 @@ async def test_interrupted_until_the_announced_end(
     assert hass.states.get(METRO).state == "4"  # type: ignore[union-attr]
 
 
+async def test_interrupted_to_the_end_of_service(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    frozen_time: Any,
+) -> None:
+    """Announced at 14:40 for 14:49: interrupted from 14:49 (before the next poll) to the morning."""
+    text = "Essais Alstom en cours :\n► interruption de 14h49 à la fin de service. Bus relais à disposition."
+    disruptions.append(_message("ME1", text, modified="2026-12-04T14:40:00Z"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == "no_incident"  # type: ignore[union-attr]
+
+    polls = mock_client.get_disruptions.await_count
+    frozen_time.move_to(datetime(2026, 12, 4, 14, 49, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert mock_client.get_disruptions.await_count == polls
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "interrupted"
+    assert state.attributes["since"] == _utc(14, 49)
+    assert state.attributes["until"] is None  # "à la fin de service": no time
+    assert state.attributes["cause"] == "Essais Alstom en cours"
+
+    frozen_time.move_to(datetime(2026, 12, 5, 4, 59, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == "interrupted"  # type: ignore[union-attr]
+    frozen_time.move_to(datetime(2026, 12, 5, 5, 0, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == "no_incident"  # type: ignore[union-attr]
+
+
 async def test_interrupted_beats_slowed(
     hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
 ) -> None:

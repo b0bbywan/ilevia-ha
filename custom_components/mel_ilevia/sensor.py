@@ -360,9 +360,10 @@ NO_INCIDENT = "no_incident"
 class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
     """Whether a metro line is interrupted or slowed right now, from its incident messages.
 
-    An incident counts until the end its message announces ("jusque 13h55 environ"),
-    not while the message stays published (hours after). The sensor re-renders at that
-    end: the feed is only polled every few minutes.
+    An incident counts from the start its message announces, if any ("de 22h30"), until
+    the end it announces ("jusque 13h55 environ"; the morning for "à la fin de service"),
+    not while the message stays published (hours after). The sensor re-renders at those
+    times: the feed is only polled every few minutes.
     """
 
     _attr_translation_key = "line_state"
@@ -376,12 +377,17 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         self._attr_options = [NO_INCIDENT, *(kind.value for kind in reversed(_SEVERITY))]
         self._unsub_end: CALLBACK_TYPE | None = None
 
-    def _incidents(self) -> list[Incident]:
-        """Incidents in progress, worst then latest first."""
+    def _announced(self) -> list[Incident]:
+        """Incidents not over yet, started or not."""
         data = self.coordinator.data
         now = dt_util.utcnow()
         messages = _published([m for m in data.messages if m.line_code == self._code]) if data else []
-        incidents = [i for i in map(parse_incident, messages) if i is not None and not i.is_over(now)]
+        return [i for i in map(parse_incident, messages) if i is not None and not i.is_over(now)]
+
+    def _incidents(self) -> list[Incident]:
+        """Incidents in progress, worst then latest first."""
+        now = dt_util.utcnow()
+        incidents = [incident for incident in self._announced() if incident.has_started(now)]
         # Messages come newest first: a stable sort by severity keeps that order within a kind.
         return sorted(incidents, key=lambda incident: _SEVERITY.index(incident.kind))
 
@@ -398,12 +404,13 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         if not incidents:
             return {}
         incident = incidents[0]
-        published = incident.disruption.updated_at
+        # Without an announced start, a message is published within minutes of the incident.
+        since = incident.since or incident.disruption.updated_at
         return {
             "cause": incident.cause,
-            # The feed has no start: a message is published within minutes of the incident.
-            "since": dt_util.as_utc(published).isoformat() if published else None,
-            "until": dt_util.as_utc(incident.until).isoformat(),
+            "since": dt_util.as_utc(since).isoformat() if since else None,
+            # "À la fin de service" has no time: no end to show.
+            "until": None if incident.until_end_of_service else dt_util.as_utc(incident.until).isoformat(),
             "section": list(incident.section) if incident.section else None,
             "direction": incident.direction,
             "message": incident.disruption.text,
@@ -423,11 +430,11 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
 
     @callback
     def _schedule_end(self) -> None:
-        """Re-render when the next incident in progress reaches its announced end."""
+        """Re-render when the next incident starts or ends."""
         self._cancel_end()
-        ends = [incident.until for incident in self._incidents()]
-        if ends:
-            self._unsub_end = async_track_point_in_utc_time(self.hass, self._async_incident_over, min(ends))
+        now = dt_util.utcnow()
+        if changes := [incident.next_change(now) for incident in self._announced()]:
+            self._unsub_end = async_track_point_in_utc_time(self.hass, self._async_incident_over, min(changes))
 
     @callback
     def _cancel_end(self) -> None:
