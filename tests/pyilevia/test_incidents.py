@@ -47,6 +47,68 @@ PORTE_UPDATE = (
     "jusque 22h 55 environ. ilévia vous prie de l'excuser pour le gêne occasionnée."
 )
 
+# 2026-12-06, collected: published at 22:30, as it began.
+ESSAIS = (
+    "🚧 INTERRUPTION DE LA LIGNE 1 DU MÉTRO 🚧\n"
+    "Essais Alstom en cours :\n"
+    "► interruption de 22h30 à la fin de service. Bus relais à disposition.\n"
+    "ℹ Retrouvez l’ensemble des informations, y compris l'emplacement et les horaires de passage des bus "
+    "relais, sur la page dédiée de notre site internet en cliquant[ici]"
+)
+
+
+class TestToEndOfService:
+    def test_interrupted_from_tonight_to_the_morning(self):
+        incident = parse_incident(_message(ESSAIS, "2026-12-06T22:30:00"))
+        assert incident is not None
+        assert incident.kind is IncidentKind.INTERRUPTED
+        assert incident.since == _paris(6, 22, 30)
+        assert incident.until == _paris(7, 5, 0)
+        assert incident.until_end_of_service
+        assert incident.cause == "Essais Alstom en cours"
+        assert incident.section is None and incident.direction is None
+
+    def test_announced_before_it_starts(self):
+        incident = parse_incident(_message(ESSAIS, "2026-12-06T22:10:00"))
+        assert incident is not None
+        assert not incident.has_started(_paris(6, 22, 29))
+        assert incident.next_change(_paris(6, 22, 29)) == _paris(6, 22, 30)
+        assert incident.has_started(_paris(6, 22, 30))
+        assert incident.next_change(_paris(6, 22, 30)) == _paris(7, 5, 0)
+
+    def test_republished_after_midnight(self):
+        """Republished at 01:10, it is still the interruption that began at 22:30 the evening before."""
+        incident = parse_incident(_message(ESSAIS, "2026-12-07T01:10:00"))
+        assert incident is not None
+        assert incident.since == _paris(6, 22, 30)
+        assert not incident.is_over(_paris(7, 4, 59))
+        assert incident.is_over(_paris(7, 5, 0))
+
+    def test_republished_the_next_morning(self):
+        incident = parse_incident(_message(ESSAIS, "2026-12-07T04:45:00"))
+        assert incident is not None and incident.is_over(_paris(7, 5, 0))
+
+    def test_without_cause(self):
+        text = "► interruption uniquement de 21h à la fin du service."
+        incident = parse_incident(_message(text, "2026-12-06T20:50:00"))
+        assert incident is not None
+        assert incident.since == _paris(6, 21, 0)
+        assert incident.cause is None
+
+    def test_dated_closure_is_not_tonight(self):
+        """Planned for given days: not read (yet)."""
+        text = ESSAIS.replace(
+            "Essais Alstom en cours :", "la ligne 1 du métro ne circulera pas :\nLes dimanches 6 et 13"
+        )
+        assert parse_incident(_message(text, "2026-12-06T04:45:00")) is None
+
+    def test_real_time_incidents_have_no_start(self):
+        incident = parse_incident(_message(RAME, "2026-12-05T13:38:00"))
+        assert incident is not None
+        assert incident.since is None and not incident.until_end_of_service
+        assert incident.has_started(_paris(5, 13, 0))
+        assert incident.next_change(_paris(5, 13, 40)) == _paris(5, 13, 55)
+
 
 class TestParseIncident:
     def test_interrupted_line(self):
