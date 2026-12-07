@@ -261,6 +261,50 @@ WORKS_13 = (
 TRAM_SLOWED = (
     "Actuellement, en raison d'un incident voyageur, le trafic tramway est ralenti en direction de Roubaix/Tourcoing."
 )
+GAS_LEAK_15 = (
+    "Actuellement, en raison d'une fuite de gaz, votre ligne est déviée : \n► En direction de Lille Porte de Douai, "
+    "les arrêts Lesquin Cimetière, Ronchin République, Carnot, Ferrer, De Gaulle, 18-juin, Saint Venant et Destoop "
+    "ne sont pas desservis.\n Vous pouvez vous reporter aux arrêts Petite Chapelle et Ronchin Mairie."
+)
+WORKS_C7 = (
+    "Actuellement, en raison de travaux, votre ligne est déviée : \n► En direction de ZI Hellu Épine, l'arrêt PS de "
+    "Lezennes n'est pas desservi.\n Vous pouvez vous reporter aux arrêts Ferry et Avenir."
+)
+
+
+class TestDeviations:
+    """Closed stops in the deviation messages (2026-12-07), whose passages open with a direction."""
+
+    @pytest.mark.parametrize(
+        ("text", "terminus"),
+        [
+            (GAS_LEAK_15, "LILLE PORTE DE DOUAI"),
+            (WORKS_C7, "ZI HELLU - EPINE"),
+            (DEVIATION_14, "MARQUETTE LES VOILES"),
+            (WORKS_13, "V. D'ASCQ HOTEL DE VILLE"),
+        ],
+    )
+    def test_the_direction_is_not_closed(self, text, terminus):
+        assert not mentions_closed_stop(text, terminus)
+
+    @pytest.mark.parametrize("name", ["LESQUIN CIMETIERE", "18 JUIN", "DESTOOP"])
+    def test_the_stops_are(self, name):
+        assert mentions_closed_stop(GAS_LEAK_15, name)
+
+    def test_a_terminus_closed_in_its_own_direction(self):
+        """ "► Vers Wambrechies Château, l'arrêt Wambrechies Château n'est pas desservi"."""
+        assert mentions_closed_stop(CONCERT_L1, "WAMBRECHIES CHATEAU")
+
+    @pytest.mark.parametrize(
+        ("text", "name"),
+        [
+            (WORKS_C7, "P.S. DE LEZENNES"),
+            ("► L'arrêt P.S. de Lezennes n'est pas desservi.", "P.S. DE LEZENNES"),
+            ("► L'arrêt P.S. de Lezennes n'est pas desservi.", "PS DE LEZENNES"),
+        ],
+    )
+    def test_initials_with_or_without_dots(self, text, name):
+        assert mentions_closed_stop(text, name)
 
 
 class TestDirections:
