@@ -5,10 +5,10 @@
 Prochains départs et info trafic du réseau ilévia (Métropole Européenne de Lille), depuis
 l'API open data de la MEL. Aucune clé d'API nécessaire.
 
-> **Statut : en développement (M2).** Les arrêts favoris, leurs prochains départs, le
-> nombre de messages trafic et un premier état des lignes de métro fonctionnent ; l'état
-> lira plus de types de messages quand ils seront mieux connus.
-> Rien n'est encore publié sur HACS.
+> **Statut : version stable.** Les arrêts favoris, leurs prochains départs, les messages
+> trafic par ligne et par arrêt et l'état des lignes de métro fonctionnent ; l'état lira
+> plus de types de messages quand ils seront mieux connus. L'intégration s'installe avec
+> HACS comme dépôt personnalisé (elle n'est pas encore dans la liste par défaut).
 
 ## Fonctionnalités
 

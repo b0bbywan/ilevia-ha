@@ -5,10 +5,10 @@
 Next departures and traffic information for the ilévia network (Métropole Européenne
 de Lille), from the MEL open data API. No API key needed.
 
-> **Status: early development (M2).** Favourite stops, their next departures, traffic
-> message counts and a first metro line state work; the state will read more kinds of
-> messages once they are better known.
-> Nothing is published on HACS yet.
+> **Status: stable release.** Favourite stops, their next departures, traffic messages
+> per line and per stop and the metro line state work; the state will read more kinds of
+> messages once they are better known. The integration installs with HACS as a custom
+> repository (it is not in the default list yet).
 
 ## Features
 
