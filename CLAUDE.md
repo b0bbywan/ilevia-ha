@@ -100,9 +100,11 @@ Disruptions target lines (`LineRef`); skipped/moved stops are only in the messag
 first on a stop target (`StopPointRef`/`StopAreaRef` with a quay or commercial code), then on text, only for
 messages about lines serving the stop: the stop name followed in the same sentence by a closure phrase
 ("non desservi", "report", "supprimé", "est fermé", "déplacé"...) or preceded by one ("ne dessert pas
-l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and never matches, nor does a
-name inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from
-`get_stops_on_lines`). Each match carries `MatchSource.TARGET` / `TEXT`. Test new phrasings against real messages in `test_matching.py`.
+l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and never matches, nor does one
+after "direction (de)" / "vers" (the terminus a deviation passage opens with), nor a name inside a longer one of
+`known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from `get_stops_on_lines`). Dotted initials lose
+their dots on both sides ("PS de Lezennes" = "P.S. DE LEZENNES"). Each match carries `MatchSource.TARGET` / `TEXT`.
+Test new phrasings against real messages in `test_matching.py`.
 
 Directions: `directions(text)` reads the directions a message is restricted to, only where one opens a passage
 ("► En direction de X, …", "Uniquement en direction de X", "est ralenti en direction de A/B"), never where it locates
