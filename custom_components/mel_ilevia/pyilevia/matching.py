@@ -12,7 +12,10 @@ Gare Lille Flandres"), so stop matching works in two steps:
    A name coming *after* "report" is the replacement stop and is not matched, nor is
    a name that is only the start of a longer known stop name ("GARE" in "Gare Lille
    Flandres", "MAIRIE" in "Mairie de Croix"): pass the names of the stops on the
-   lines as ``known_names`` (:meth:`IleviaClient.get_stops_on_lines`).
+   lines as ``known_names`` (:meth:`IleviaClient.get_stops_on_lines`). Nor is the
+   direction a passage opens with ("► En direction de Lille Porte de Douai, les arrêts
+   ... ne sont pas desservis"). Initials compare with or without their dots ("PS de
+   Lezennes" is "P.S. DE LEZENNES").
 
 The text step is a heuristic, hence :class:`MatchSource` on every stop match.
 
@@ -57,7 +60,12 @@ _CLOSURE_BEFORE = re.compile(
     r"\b(?:ne (?:dessert|desserv\w*) (?:pas|plus)|fermeture|neutralisation|suppression|deplacement)(?: \w+){0,3} $"
 )
 _REPLACEMENT = re.compile(r"\breport\w*\b")
+# "► En direction de X, les arrêts A et B ne sont pas desservis": X is where the buses go.
+_DIRECTION_BEFORE = re.compile(r"\b(?:direction(?: d[eu])?|vers) $")
 _MIN_NAME_LENGTH = 4
+# On the raw text: dotted initials ("P.S. DE LEZENNES", "C.H. DRON") lose their dots, as
+# messages also write them without ("PS de Lezennes"), and a dot would end the sentence.
+_INITIALS = re.compile(r"\b(?:\w\.){2,}")
 
 # On the raw text. A direction scopes a passage when it opens a statement (start, bullet,
 # colon, full stop), possibly after "uniquement", or follows the verb ("est ralenti en
@@ -158,27 +166,35 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
     An occurrence of the name inside a longer one of ``known_names`` is ignored:
     the longest known name wins.
     """
-    name = normalize(stop_name)
+    name = _comparable(stop_name)
     if len(name) < _MIN_NAME_LENGTH:
         return False
     pattern = _word_pattern(name)
     longer = [
         _word_pattern(other)
-        for other in {normalize(known) for known in known_names}
+        for other in {_comparable(known) for known in known_names}
         if other != name and pattern.search(other)
     ]
-    for raw_sentence in _SENTENCE_BREAK.split(text):
+    for raw_sentence in _SENTENCE_BREAK.split(_undot_initials(text)):
         sentence = normalize(raw_sentence)
         covered = [match.span() for other in longer for match in other.finditer(sentence)]
         for found in pattern.finditer(sentence):
             if any(start <= found.start() and found.end() <= end for start, end in covered):
                 continue
             before, after = sentence[: found.start()], sentence[found.end() :]
-            if _REPLACEMENT.search(before):
+            if _REPLACEMENT.search(before) or _DIRECTION_BEFORE.search(before):
                 continue
             if _CLOSURE_AFTER.search(after) or _CLOSURE_BEFORE.search(before):
                 return True
     return False
+
+
+def _undot_initials(text: str) -> str:
+    return _INITIALS.sub(lambda initials: initials[0].replace(".", ""), text)
+
+
+def _comparable(name: str) -> str:
+    return normalize(_undot_initials(name))
 
 
 def directions(text: str) -> tuple[str, ...]:
