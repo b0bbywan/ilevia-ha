@@ -16,6 +16,8 @@ messages; planned closures and undated incidents wait for the disruption corpus,
 quality milestone: every change follows the Gold conventions from the start (translated exceptions, reconfigure,
 tests), except diagnostics (deliberately none: no credential, no device, nothing a raw API call doesn't show).
 HA no longer accepts new integrations into core, so core-only conventions (`strings.json`) don't apply.
+The README is in French (`README.md`, shown by GitHub and HACS: the users are in France), with the English
+version in `README.en.md`: every README change goes into both, French entity ids first in the French one.
 Out of scope for now: V'Lille, park-and-ride, repair issues.
 
 ## Commands
