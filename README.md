@@ -1,85 +1,89 @@
-# ilévia (MEL) for Home Assistant
+# ilévia (MEL) pour Home Assistant
 
-Next departures and traffic information for the ilévia network (Métropole Européenne
-de Lille), from the MEL open data API. No API key needed.
+**Français** · [English](README.en.md)
 
-> **Status: early development (M2).** Favourite stops, their next departures, traffic
-> message counts and a first metro line state work; the state will read more kinds of
-> messages once they are better known.
-> Nothing is published on HACS yet.
+Prochains départs et info trafic du réseau ilévia (Métropole Européenne de Lille), depuis
+l'API open data de la MEL. Aucune clé d'API nécessaire.
 
-## Features
+> **Statut : en développement (M2).** Les arrêts favoris, leurs prochains départs, le
+> nombre de messages trafic et un premier état des lignes de métro fonctionnent ; l'état
+> lira plus de types de messages quand ils seront mieux connus.
+> Rien n'est encore publié sur HACS.
 
-- **Favourite stops**: follow line + destination pairs at a bus or tram stop (e.g.
-  *Gare Lille Flandres · 14 → Wattignies Marais*). Each pair gets a sensor with the time
-  of its next departure (Home Assistant shows "in 4 minutes"), the next three times as an
-  attribute, and a disabled-by-default sensor for the following departure. The next
-  departure also carries the traffic messages of its line as an attribute, without those
-  restricted to another direction ("► En direction de Marquette les Voiles, …" is not shown
-  on *14 → Wattignies Marais*).
-- **Favourite lines**, metro included: the number of traffic messages published on the
-  line, their texts and links as an attribute. The only way to follow the metro, which
-  has no real-time departures.
-- **Metro state**: a followed metro line also gets a *no incident* / *slowed* /
-  *interrupted* sensor, with the cause, since when (the announced start, else the
-  message's publication: the feed gives no start), the announced end, and the section
-  and direction when the message gives them. It reads the real-time incident messages
-  ("…la ligne 1 du métro est interrompue jusque 13h55 environ") and goes back to *no
-  incident* at the announced end, even though the message stays published for hours.
-  It also reads tonight's interruptions ("► interruption de 22h30 à la fin de service"):
-  interrupted from 22:30, with no end time, until the service resumes in the morning.
-  Closures planned for given days ("les dimanches 6 et 13 décembre") and messages
-  without an announced end are not read yet.
-- **Closed stops**: each favourite stop also counts the messages saying it is not served
-  or moved (found in the message text, which is where the network writes it).
-- A diagnostic sensor gives the time of the latest traffic message on the network, and
-  that message (its line, text and links) as an attribute.
-- Only favourites are queried: one request per minute for every favourite stop at once,
-  one every 2 minutes for the traffic messages (a metro incident can be over in a few minutes).
+## Fonctionnalités
 
-Out of scope for now: V'Lille, park-and-ride car parks.
+- **Arrêts favoris** : suivez des couples ligne + destination à un arrêt de bus ou de tram
+  (par exemple *Gare Lille Flandres · 14 → Wattignies Marais*). Chaque couple a un capteur
+  donnant l'heure de son prochain départ (Home Assistant affiche « dans 4 minutes »), les
+  trois prochaines heures en attribut, et un capteur du départ suivant, désactivé par
+  défaut. Le prochain départ porte aussi en attribut les messages trafic de sa ligne, sauf
+  ceux réservés à une autre direction (« ► En direction de Marquette les Voiles, … »
+  n'apparaît pas sur *14 → Wattignies Marais*).
+- **Lignes favorites**, métro compris : le nombre de messages trafic publiés sur la ligne,
+  avec leurs textes et leurs liens en attribut. Le seul moyen de suivre le métro, qui n'a
+  pas de départs en temps réel.
+- **État du métro** : une ligne de métro suivie a aussi un capteur *Aucun incident* /
+  *Ralentie* / *Interrompue*, avec la cause, depuis quand (le début annoncé, sinon la
+  publication du message : le flux ne donne pas de début), la fin annoncée, et le tronçon
+  et la direction quand le message les donne. Il lit les messages d'incident en temps réel
+  (« …la ligne 1 du métro est interrompue jusque 13h55 environ ») et revient à *Aucun
+  incident* à la fin annoncée, même si le message reste publié des heures.
+  Il lit aussi les interruptions du soir (« ► interruption de 22h30 à la fin de service ») :
+  interrompue à partir de 22h30, sans heure de fin, jusqu'à la reprise du service le matin.
+  Les fermetures prévues à des jours donnés (« les dimanches 6 et 13 décembre ») et les
+  messages sans fin annoncée ne sont pas encore lus.
+- **Arrêts fermés** : chaque arrêt favori compte aussi les messages qui le disent non
+  desservi ou déplacé (trouvés dans le texte des messages, là où le réseau l'écrit).
+- Un capteur de diagnostic donne l'heure du dernier message trafic du réseau, et ce
+  message (sa ligne, son texte et ses liens) en attribut.
+- Seuls les favoris sont interrogés : une requête par minute pour tous les arrêts favoris
+  à la fois, une toutes les 2 minutes pour les messages trafic (un incident de métro peut
+  être fini en quelques minutes).
+
+Hors périmètre pour l'instant : V'Lille, parkings relais.
 
 ## Installation
 
-Requires Home Assistant 2026.3 or later.
+Nécessite Home Assistant 2026.3 ou plus récent.
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=b0bbywan&repository=ilevia-ha&category=integration)
+[![Ouvrir votre instance Home Assistant et ce dépôt dans HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=b0bbywan&repository=ilevia-ha&category=integration)
 
-- **HACS**: the button above opens this repository in your HACS (as a custom repository
-  until the integration is in the default store). Download *ilévia (MEL)*, then restart
-  Home Assistant.
-- **Manually**: copy `custom_components/mel_ilevia` into your configuration folder, then
-  restart Home Assistant.
+- **HACS** : le bouton ci-dessus ouvre ce dépôt dans votre HACS (comme dépôt personnalisé
+  tant que l'intégration n'est pas dans le catalogue par défaut). Téléchargez *ilévia
+  (MEL)*, puis redémarrez Home Assistant.
+- **À la main** : copiez `custom_components/mel_ilevia` dans votre dossier de
+  configuration, puis redémarrez Home Assistant.
 
-## Usage
+## Utilisation
 
-[![Open your Home Assistant instance and start setting up ilévia (MEL).](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mel_ilevia)
+[![Ouvrir votre instance Home Assistant et commencer à configurer ilévia (MEL).](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mel_ilevia)
 
-1. Click the button above, or go to **Settings → Devices & services → Add integration →
-   ilévia (MEL)**: nothing to type.
-2. On the ilévia entry, **Add a stop**: search it by name (accents and case do not
-   matter), pick it, then tick the line → destination pairs to follow. The list shows
-   the departures running right now; for a line that is not running (at night, a rare
-   line), pick it under *Other line* and type its destination.
-3. To change the pairs of a stop later, reconfigure it from its menu.
-4. **Follow a line** to count its traffic messages: metro first in the list.
+1. Cliquez sur le bouton ci-dessus, ou allez dans **Paramètres → Appareils et services →
+   Ajouter une intégration → ilévia (MEL)** : rien à saisir.
+2. Sur l'entrée ilévia, **Ajouter un arrêt** : cherchez-le par son nom (accents et casse
+   ignorés), choisissez-le, puis cochez les couples ligne → destination à suivre. La liste
+   montre les départs en ce moment ; pour une ligne qui ne circule pas (la nuit, une ligne
+   peu fréquente), choisissez-la sous *Autre ligne* et saisissez sa destination.
+3. Pour changer plus tard les couples d'un arrêt, reconfigurez-le depuis son menu.
+4. **Suivre une ligne** pour compter ses messages trafic : le métro en tête de liste.
 
-When nothing leaves soon (at night), a departure sensor is *unknown*; sensors are
-*unavailable* only when the open data API cannot be reached.
+Quand rien ne part bientôt (la nuit), un capteur de départ est *inconnu* ; les capteurs
+ne sont *indisponibles* que si l'API open data est injoignable.
 
-Message counts are *published* messages: the same text republished every morning is
-counted once, but a message may announce a future change ("the Sundays 6 and 13") or
-outlive the incident it reports.
+Les compteurs portent sur les messages *publiés* : le même texte republié chaque matin
+compte une fois, mais un message peut annoncer un changement à venir (« les dimanches 6
+et 13 ») ou survivre à l'incident qu'il signale.
 
-### Messages on a dashboard
+### Les messages sur un tableau de bord
 
-Every `messages` attribute (line, stop, departure and latest message sensors) lists the
-messages with their full `text`, a one-line `summary` (the first statement, without the
-leading "Actuellement", at most 110 characters) and the `details` that follow it (empty
-when the summary says it all), and when it was `updated`. A Markdown card can then show
-them compactly, one line per message with its publication time ("yesterday 13:38": a
-message stays published 24 hours, an incident of yesterday would otherwise look current),
-the rest unfolded on click; for a stop (adapt the entity prefix):
+Chaque attribut `messages` (capteurs de ligne, d'arrêt, de départ et du dernier message)
+liste les messages avec leur `text` complet, un `summary` d'une ligne (la première
+phrase, sans le « Actuellement » du début, 110 caractères au plus), les `details` qui
+suivent (vides quand le résumé dit tout), et leur date de mise à jour `updated`. Une
+carte Markdown peut alors les afficher de façon compacte, une ligne par message avec son
+heure de publication (« hier 13:38 » : un message reste publié 24 heures, un incident de
+la veille aurait sinon l'air actuel), le reste dépliable au clic ; pour un arrêt
+(adaptez le préfixe des entités) :
 
 ```yaml
 type: markdown
@@ -92,111 +96,112 @@ content: >-
   {%- set ns.seen = ns.seen + [m.text] %}
   {%- set t = as_local(as_datetime(m.updated)) %}
   {%- set days = (now().date() - t.date()).days %}
-  {%- set when = t.strftime('%H:%M') if days == 0 else ('yesterday ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
+  {%- set when = t.strftime('%H:%M') if days == 0 else ('hier ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
   {% if ns.seen | count > 1 %}<hr>{% endif %}{% if m.details %}<details><summary><b>{{ m.line }}</b> {{ when }} · {{ m.summary }}</summary>{{ m.details | replace('\n', '<br>') }}</details>{% else %}<div><b>{{ m.line }}</b> {{ when }} · {{ m.summary }}</div>{% endif %}
   {%- endfor -%}
   {%- endfor -%}
-  {%- if not ns.seen %}No message.{% endif %}
+  {%- if not ns.seen %}Aucun message.{% endif %}
 ```
 
-The line breaks of the details become `<br>` (a Markdown card joins the lines of HTML),
-and a rule separates the messages, unfolded or not.
+Les retours à la ligne des détails deviennent des `<br>` (une carte Markdown joint les
+lignes du HTML), et un trait sépare les messages, dépliés ou non.
 
-#### Metro line
+#### Ligne de métro
 
-For a followed metro line, here M1: its state as a tile, the incident in progress (shown
-only then), and its messages. Entity ids follow the language of the instance:
-`sensor.ilevia_m1_state` and `sensor.ilevia_m1_traffic_messages` in English,
-`sensor.ilevia_m1_etat` and `sensor.ilevia_m1_messages_trafic` in French. Replace them
-in the four places marked below, the two templates included.
+Pour une ligne de métro suivie, ici M1 : son état en tuile, l'incident en cours (affiché
+seulement à ce moment-là) et ses messages. Les identifiants d'entité suivent la langue de
+l'instance : `sensor.ilevia_m1_etat` et `sensor.ilevia_m1_messages_trafic` en français,
+`sensor.ilevia_m1_state` et `sensor.ilevia_m1_traffic_messages` en anglais. Remplacez-les
+aux quatre endroits marqués ci-dessous, les deux modèles compris.
 
 ```yaml
 type: vertical-stack
 cards:
   - type: tile
-    entity: sensor.ilevia_m1_state  # 1. French: sensor.ilevia_m1_etat
-    name: Metro M1
+    entity: sensor.ilevia_m1_etat  # 1. En anglais : sensor.ilevia_m1_state
+    name: Métro M1
   - type: conditional
     conditions:
       - condition: state
-        entity: sensor.ilevia_m1_state  # 2. French: sensor.ilevia_m1_etat
-        # Listed rather than "state_not: no_incident", which a mistyped id would meet.
+        entity: sensor.ilevia_m1_etat  # 2. En anglais : sensor.ilevia_m1_state
+        # Listés plutôt que « state_not: no_incident », qu'un identifiant mal saisi remplirait.
         state:
           - slowed
           - interrupted
     card:
       type: markdown
-      # 3. The state sensor again, on the first line of the template.
+      # 3. Le capteur d'état à nouveau, sur la première ligne du modèle.
       content: >-
-        {%- set s = 'sensor.ilevia_m1_state' -%}
-        {#- Rendered even while the card is hidden: no attribute without incident. -#}
+        {%- set s = 'sensor.ilevia_m1_etat' -%}
+        {#- Rendu même quand la carte est masquée : pas d'attribut sans incident. -#}
         {%- set since = state_attr(s, 'since') -%}
         {%- set until = state_attr(s, 'until') -%}
-        {%- set start = ' since ' ~ as_timestamp(since) | timestamp_custom('%H:%M') if since else '' -%}
-        {%- set end = ' until ' ~ as_timestamp(until) | timestamp_custom('%H:%M') if until else ' until the end of service' -%}
-        {#- Upper case first only: "Essais Alstom en cours" keeps its name. -#}
+        {%- set start = ' depuis ' ~ as_timestamp(since) | timestamp_custom('%H:%M') if since else '' -%}
+        {%- set end = " jusqu'à " ~ as_timestamp(until) | timestamp_custom('%H:%M') if until else " jusqu'à la fin de service" -%}
+        {#- Majuscule initiale seulement : « Essais Alstom en cours » garde son nom. -#}
         {%- set cause = state_attr(s, 'cause') or 'incident' -%}
         <ha-alert alert-type="{{ 'error' if is_state(s, 'interrupted') else 'warning' }}"
         title="{{ state_translated(s) }}{{ start }}{{ end }}">
         {{- cause[:1] | upper }}{{ cause[1:] -}}
-        {%- if state_attr(s, 'section') %}, between {{ state_attr(s, 'section') | join(' and ') }}{% endif -%}
-        {%- if state_attr(s, 'direction') %}, towards {{ state_attr(s, 'direction') }}{% endif -%}
+        {%- if state_attr(s, 'section') %}, entre {{ state_attr(s, 'section') | join(' et ') }}{% endif -%}
+        {%- if state_attr(s, 'direction') %}, direction {{ state_attr(s, 'direction') }}{% endif -%}
         </ha-alert>
   - type: markdown
-    title: M1 messages
-    # 4. French: sensor.ilevia_m1_messages_trafic
+    title: Messages M1
+    # 4. En anglais : sensor.ilevia_m1_traffic_messages
     content: >-
-      {%- for m in state_attr('sensor.ilevia_m1_traffic_messages', 'messages') or [] %}
+      {%- for m in state_attr('sensor.ilevia_m1_messages_trafic', 'messages') or [] %}
       {%- set t = as_local(as_datetime(m.updated)) %}
       {%- set days = (now().date() - t.date()).days %}
-      {%- set when = t.strftime('%H:%M') if days == 0 else ('yesterday ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
+      {%- set when = t.strftime('%H:%M') if days == 0 else ('hier ' if days == 1 else t.strftime('%d/%m ')) ~ t.strftime('%H:%M') %}
       {% if not loop.first %}<hr>{% endif %}{% if m.details %}<details><summary><b>{{ when }}</b> · {{ m.summary }}</summary>{{ m.details | replace('\n', '<br>') }}</details>{% else %}<div><b>{{ when }}</b> · {{ m.summary }}</div>{% endif %}
-      {%- else %}No message.{% endfor %}
+      {%- else %}Aucun message.{% endfor %}
 ```
 
-During an interruption published at 14:52 and announced "jusque 15h10", the second card
-reads *Interrupted since 14:52 until 15:10 — Défaut sur une rame, between GARE LILLE
-FLANDRES and RIHOUR, towards CHU-EURASANTE*, and disappears at 15:10. The card editor's
-preview always shows a conditional card, an empty one without incident: on the dashboard
-it is hidden. The messages card lists what is *published*: the incident message stays there for hours after
-its end, the state does not. A planned closure is republished every night: its time is
-that of the last publication, not of the closure.
+Pendant une interruption publiée à 14:52 et annoncée « jusque 15h10 », la deuxième carte
+affiche *Interrompue depuis 14:52 jusqu'à 15:10 — Défaut sur une rame, entre GARE LILLE
+FLANDRES et RIHOUR, direction CHU-EURASANTE*, et disparaît à 15:10. L'aperçu de l'éditeur
+de cartes montre toujours une carte conditionnelle, vide sans incident : sur le tableau de
+bord, elle est masquée. La carte des messages liste ce qui est *publié* : le message
+d'incident y reste des heures après sa fin, pas l'état. Une fermeture prévue est republiée
+chaque nuit : son heure est celle de la dernière publication, pas celle de la fermeture.
 
-## Removal
+## Suppression
 
-To stop following a stop or a line, delete it from its menu on the ilévia entry: its
-device and sensors go with it. To remove the integration, delete the ilévia entry in
-**Settings → Devices & services**, then, if it was installed with HACS, remove it from
-HACS (or delete `custom_components/mel_ilevia`) and restart Home Assistant.
+Pour ne plus suivre un arrêt ou une ligne, supprimez-le depuis son menu sur l'entrée
+ilévia : son appareil et ses capteurs partent avec. Pour supprimer l'intégration,
+supprimez l'entrée ilévia dans **Paramètres → Appareils et services**, puis, si elle a été
+installée avec HACS, retirez-la de HACS (ou supprimez `custom_components/mel_ilevia`) et
+redémarrez Home Assistant.
 
-## Data source
+## Source des données
 
-[OGC API Features of the MEL open data portal](https://data.lillemetropole.fr/geoserver/ogc/features/v1/collections)
-(`dsp_ilevia:*` collections). Known limits of the data:
+[OGC API Features du portail open data de la MEL](https://data.lillemetropole.fr/geoserver/ogc/features/v1/collections)
+(collections `dsp_ilevia:*`). Limites connues des données :
 
-- no real-time departures for the metro (disruptions only);
-- estimated times only, no timetable: no delay computation;
-- traffic messages carry no period: a published message may announce a future or
-  conditional change, not one in effect now.
+- pas de départs en temps réel pour le métro (perturbations seulement) ;
+- des heures estimées seulement, pas d'horaires théoriques : pas de calcul de retard ;
+- les messages trafic n'ont pas de période : un message publié peut annoncer un
+  changement à venir ou conditionnel, pas forcément en vigueur.
 
-This project is not affiliated with ilévia, Keolis or the Métropole Européenne de Lille.
-The integration icon is the unmodified icon of the official ilévia app
-([App Store](https://apps.apple.com/fr/app/il%C3%A9via/id429143032), retrieved on 2026-12-04),
-a trademark of Keolis Lille Métropole, used for identification only.
+Ce projet n'est affilié ni à ilévia, ni à Keolis, ni à la Métropole Européenne de Lille.
+L'icône de l'intégration est l'icône non modifiée de l'appli officielle ilévia
+([App Store](https://apps.apple.com/fr/app/il%C3%A9via/id429143032), récupérée le 04/12/2026),
+marque de Keolis Lille Métropole, utilisée uniquement à des fins d'identification.
 
-## Development
+## Développement
 
 ```bash
 uv venv --python 3.14 && uv pip install --group dev
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy .
-python scripts/record_fixtures.py   # refresh the recorded API payloads
+python scripts/record_fixtures.py   # rafraîchit les réponses d'API enregistrées
 ```
 
-The API client, `pyilevia`, lives in `custom_components/mel_ilevia/pyilevia/` and must
-not import Home Assistant: it is meant to become a standalone package.
+Le client d'API, `pyilevia`, vit dans `custom_components/mel_ilevia/pyilevia/` et ne doit
+pas importer Home Assistant : il est destiné à devenir un paquet autonome.
 
-## License
+## Licence
 
 MIT
