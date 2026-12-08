@@ -102,9 +102,12 @@ messages about lines serving the stop: the stop name followed in the same senten
 ("non desservi", "report", "supprimé", "est fermé", "déplacé"...) or preceded by one ("ne dessert pas
 l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and never matches, nor does one
 after "direction (de)" / "vers" (the terminus a deviation passage opens with), nor a name inside a longer one of
-`known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from `get_stops_on_lines`). Dotted initials lose
-their dots on both sides ("PS de Lezennes" = "P.S. DE LEZENNES"). Each match carries `MatchSource.TARGET` / `TEXT`.
-Test new phrasings against real messages in `test_matching.py`.
+`known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from `get_stops_on_lines`). Text and names are
+`_spelled_out` first, so that a dot only ends a sentence: dotted initials lose their dots ("PS de Lezennes" =
+"P.S. DE LEZENNES"), a single capital initial too ("W. Churchill"), and `_ABBREVIATIONS` write out the feed's
+abbreviations ("V. d'Ascq", while the referential has both "V. D ASCQ ..." and "VILLENEUVE D ASCQ ..."). That list
+is explicit, no generic rule: add an entry when a real message needs one. Each match carries `MatchSource.TARGET` /
+`TEXT`. Test new phrasings against real messages in `test_matching.py`.
 
 Directions: `directions(text)` reads the directions a message is restricted to, only where one opens a passage
 ("► En direction de X, …", "Uniquement en direction de X", "est ralenti en direction de A/B"), never where it locates
