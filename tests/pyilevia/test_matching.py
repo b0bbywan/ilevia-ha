@@ -270,6 +270,14 @@ WORKS_C7 = (
     "Actuellement, en raison de travaux, votre ligne est déviée : \n► En direction de ZI Hellu Épine, l'arrêt PS de "
     "Lezennes n'est pas desservi.\n Vous pouvez vous reporter aux arrêts Ferry et Avenir."
 )
+RESCUE_18 = (
+    "Actuellement, en raison d'une intervention des secours, votre ligne est déviée : \n► Dans les deux sens de "
+    "circulation, l'arrêt V. d'Ascq Hôtel de Ville n'est pas desservi.\n Vous pouvez vous reporter à l'arrêt Valmy."
+)
+WORKS_18 = (
+    "Actuellement, en raison de travaux, votre ligne est déviée : \n► En direction de V. d'Ascq Hôtel de Ville, "
+    "l'arrêt PS de Lezennes n'est pas desservi.\n Vous pouvez vous reporter aux arrêts Lille Mont de Terre et Avenir."
+)
 
 
 class TestDeviations:
@@ -281,7 +289,8 @@ class TestDeviations:
             (GAS_LEAK_15, "LILLE PORTE DE DOUAI"),
             (WORKS_C7, "ZI HELLU - EPINE"),
             (DEVIATION_14, "MARQUETTE LES VOILES"),
-            (WORKS_13, "V. D'ASCQ HOTEL DE VILLE"),
+            (WORKS_13, "VILLENEUVE D ASCQ HOTEL DE VILLE"),
+            (WORKS_18, "VILLENEUVE D ASCQ HOTEL DE VILLE"),
         ],
     )
     def test_the_direction_is_not_closed(self, text, terminus):
@@ -305,6 +314,39 @@ class TestDeviations:
     )
     def test_initials_with_or_without_dots(self, text, name):
         assert mentions_closed_stop(text, name)
+
+    @pytest.mark.parametrize(
+        ("text", "name"),
+        [
+            ("► L'arrêt W. Churchill n'est pas desservi.", "W. CHURCHILL"),
+            ("► L'arrêt Piscine M. Dormoy est fermé.", "PISCINE M. DORMOY"),
+            ("► L'arrêt A. Thomas n'est pas desservi.", "A.THOMAS"),
+            ("► L'arrêt Ste Marie H. Boidin n'est pas desservi.", "STE MARIE H.BOIDIN"),
+        ],
+    )
+    def test_a_single_initial_does_not_end_the_sentence(self, text, name):
+        assert mentions_closed_stop(text, name)
+
+
+class TestAbbreviations:
+    """The feed writes "V. d'Ascq"; the referential has both "V. D ASCQ ..." and "VILLENEUVE D ASCQ ..."."""
+
+    def test_rescue_on_the_18(self):
+        """2026-12-08: the stop is "VILLENEUVE D ASCQ HOTEL DE VILLE" in the referential."""
+        assert mentions_closed_stop(RESCUE_18, "VILLENEUVE D ASCQ HOTEL DE VILLE")
+        assert not mentions_closed_stop(RESCUE_18, "VALMY")
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "► L'arrêt Villeneuve d'Ascq Contrescarpe n'est pas desservi.",
+            "► L'arrêt V. d'Ascq Contrescarpe n'est pas desservi.",
+            "► L'arrêt V. d’Ascq Contrescarpe n'est pas desservi.",
+        ],
+    )
+    def test_both_spellings(self, text):
+        assert mentions_closed_stop(text, "V. D ASCQ CONTRESCARPE")
+        assert mentions_closed_stop(text, "VILLENEUVE D ASCQ CONTRESCARPE")
 
 
 class TestDirections:
