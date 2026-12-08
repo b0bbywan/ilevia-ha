@@ -15,7 +15,8 @@ Gare Lille Flandres"), so stop matching works in two steps:
    lines as ``known_names`` (:meth:`IleviaClient.get_stops_on_lines`). Nor is the
    direction a passage opens with ("► En direction de Lille Porte de Douai, les arrêts
    ... ne sont pas desservis"). Initials compare with or without their dots ("PS de
-   Lezennes" is "P.S. DE LEZENNES").
+   Lezennes" is "P.S. DE LEZENNES") and never end a sentence ("W. Churchill"), and the
+   abbreviations of a short explicit list are written out ("V. d'Ascq").
 
 The text step is a heuristic, hence :class:`MatchSource` on every stop match.
 
@@ -63,9 +64,14 @@ _REPLACEMENT = re.compile(r"\breport\w*\b")
 # "► En direction de X, les arrêts A et B ne sont pas desservis": X is where the buses go.
 _DIRECTION_BEFORE = re.compile(r"\b(?:direction(?: d[eu])?|vers) $")
 _MIN_NAME_LENGTH = 4
-# On the raw text: dotted initials ("P.S. DE LEZENNES", "C.H. DRON") lose their dots, as
-# messages also write them without ("PS de Lezennes"), and a dot would end the sentence.
+# On the raw text and the names, so that a dot only ends a sentence. Dotted initials
+# ("P.S. DE LEZENNES", "C.H. DRON") lose their dots, as messages also write them without
+# ("PS de Lezennes"); a single capital initial ("W. CHURCHILL", "A.THOMAS") its dot.
 _INITIALS = re.compile(r"\b(?:\w\.){2,}")
+_INITIAL = re.compile(r"\b([A-ZÀ-Ý])\.\s*(?=\w)")
+# Abbreviations, explicit: the feed writes "V. d'Ascq", the referential has both
+# "V. D ASCQ CONTRESCARPE" and "VILLENEUVE D ASCQ HOTEL DE VILLE". Add them as seen.
+_ABBREVIATIONS = ((re.compile(r"\bV\.\s*D\s*['\u2019 ]\s*ASCQ\b", re.IGNORECASE), "Villeneuve d'Ascq"),)
 
 # On the raw text. A direction scopes a passage when it opens a statement (start, bullet,
 # colon, full stop), possibly after "uniquement", or follows the verb ("est ralenti en
@@ -175,7 +181,7 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
         for other in {_comparable(known) for known in known_names}
         if other != name and pattern.search(other)
     ]
-    for raw_sentence in _SENTENCE_BREAK.split(_undot_initials(text)):
+    for raw_sentence in _SENTENCE_BREAK.split(_spelled_out(text)):
         sentence = normalize(raw_sentence)
         covered = [match.span() for other in longer for match in other.finditer(sentence)]
         for found in pattern.finditer(sentence):
@@ -189,12 +195,16 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
     return False
 
 
-def _undot_initials(text: str) -> str:
-    return _INITIALS.sub(lambda initials: initials[0].replace(".", ""), text)
+def _spelled_out(text: str) -> str:
+    """Abbreviations written out, initials without dots: a dot left in ``text`` ends a sentence."""
+    for abbreviation, full in _ABBREVIATIONS:
+        text = abbreviation.sub(full, text)
+    text = _INITIALS.sub(lambda initials: initials[0].replace(".", ""), text)
+    return _INITIAL.sub(r"\1 ", text)
 
 
 def _comparable(name: str) -> str:
-    return normalize(_undot_initials(name))
+    return normalize(_spelled_out(name))
 
 
 def directions(text: str) -> tuple[str, ...]:
