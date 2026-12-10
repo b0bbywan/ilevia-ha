@@ -21,6 +21,7 @@ from .const import (
     SUBENTRY_STOP,
 )
 from .pyilevia import (
+    CancelledDeparture,
     Departure,
     Disruption,
     IleviaApiError,
@@ -29,6 +30,7 @@ from .pyilevia import (
     LineCatalog,
     Stop,
     StopDisruption,
+    cancelled_from,
     distinct,
     for_stop,
 )
@@ -105,16 +107,19 @@ class IleviaDeparturesCoordinator(DataUpdateCoordinator[list[Departure]]):
 
 @dataclass(frozen=True)
 class IleviaDisruptions:
-    """The traffic messages published now, and those closing each favourite stop."""
+    """The traffic messages published now, those closing each favourite stop, and the
+    departures they cancel from it."""
 
     # Whole network, one per line and text, newest first (a dozen messages).
     messages: list[Disruption] = field(default_factory=list)
     # By stop subentry id.
     closures: dict[str, list[StopDisruption]] = field(default_factory=dict)
+    cancellations: dict[str, list[CancelledDeparture]] = field(default_factory=dict)
 
 
 class IleviaDisruptionsCoordinator(DataUpdateCoordinator[IleviaDisruptions]):
-    """Fetches the traffic messages and finds the favourite stops they close.
+    """Fetches the traffic messages, finds the favourite stops they close and the
+    departures they cancel from them.
 
     Finding a closed stop in a message needs the stop (its quays and lines,
     fetched once) and the names of the other stops on the lines of the
@@ -148,9 +153,16 @@ class IleviaDisruptionsCoordinator(DataUpdateCoordinator[IleviaDisruptions]):
             return IleviaDisruptions()
         try:
             messages = distinct(await self.client.get_disruptions())
-            return IleviaDisruptions(messages=messages, closures=await self._closures(messages))
+            closures = await self._closures(messages)
         except IleviaError as err:
             raise _update_failed(err) from err
+        stops = self._stops or {}
+        cancellations = {
+            subentry_id: cancelled_from(messages, stops[code])
+            for subentry_id, code in self._stop_codes.items()
+            if code in stops
+        }
+        return IleviaDisruptions(messages=messages, closures=closures, cancellations=cancellations)
 
     async def _closures(self, messages: list[Disruption]) -> dict[str, list[StopDisruption]]:
         stops = await self._favourite_stops()
