@@ -150,7 +150,8 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
   the feed never says when an incident ends. Only the MEL feed is used: third-party aggregators (MobiLille, Lille
-  Mobilité) are inspiration, never a source.
+  Mobilité) are inspiration, never a source. Outages seen elsewhere go by hand into its `observed` table, never into
+  `messages`: the feed misses some entirely (M1, 2026-12-10 17:44–19:30, power supply, never published).
 - **HA 2026.3 compatibility** (`hacs.json` minimum): schemas always built with `voluptuous` through
   `config_flow._flow_schema`, typed `Any` (HA ≥ 2026.10 validates with probatio, accepts voluptuous schemas but
   types its flow API with `probatio.Schema`). Never import probatio: HA < 2026.10 serialises forms with voluptuous

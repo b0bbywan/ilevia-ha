@@ -6,6 +6,10 @@ timer) and keeps every version of every message with the first and last time it
 was seen and the time it left the feed. Nothing is published: the database is
 copied back for analysis.
 
+Outages seen elsewhere (lived through, shown by another app) go by hand into the
+``observed`` table, never into ``messages``: the study compares what happened
+with what the feed published, and some outages it never publishes at all.
+
     python3 scripts/collect_disruptions.py --db disruptions.sqlite            # one poll
     python3 scripts/collect_disruptions.py --db disruptions.sqlite --summary  # what was collected
 
@@ -51,6 +55,18 @@ CREATE TABLE IF NOT EXISTS messages (
     last_seen TEXT NOT NULL,
     gone_at TEXT,                -- first successful poll without this version
     PRIMARY KEY (item, modified)
+);
+CREATE TABLE IF NOT EXISTS observed (
+    target TEXT NOT NULL,        -- as in messages.target (ILEVIA:LineRef::ME1:LOC)
+    kind TEXT NOT NULL,          -- interrupted | slowed
+    cause TEXT,
+    section_from TEXT,           -- NULL: whole line
+    section_to TEXT,
+    start TEXT NOT NULL,         -- UTC, like first_seen
+    end TEXT,                    -- UTC, NULL: unknown
+    published INTEGER,           -- 1 if the MEL feed carried it, 0 if not, NULL unchecked
+    source TEXT NOT NULL,        -- who observed it (user, MobiLille...)
+    note TEXT
 );
 """
 
@@ -120,6 +136,8 @@ def summary(db: sqlite3.Connection) -> None:
         "SELECT target, sum(gone_at IS NULL), count(*) FROM messages GROUP BY target ORDER BY count(*) DESC"
     ):
         print(f"  {target}: {current} / {total}")
+    observed, unpublished = db.execute("SELECT count(*), sum(published = 0) FROM observed").fetchone()
+    print(f"observed outages: {observed} ({unpublished or 0} not in the feed)")
 
 
 def main() -> int:
