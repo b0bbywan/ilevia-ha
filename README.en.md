@@ -18,7 +18,8 @@ de Lille), from the MEL open data API. No API key needed.
   attribute, and a disabled-by-default sensor for the following departure. The next
   departure also carries the traffic messages of its line as an attribute, without those
   restricted to another direction ("► En direction de Marquette les Voiles, …" is not shown
-  on *14 → Wattignies Marais*).
+  on *14 → Wattignies Marais*), and the times of its cancelled departures to come
+  (attribute `cancelled`).
 - **Favourite lines**, metro included: the number of traffic messages published on the
   line, their texts and links as an attribute. The only way to follow the metro, which
   has no real-time departures.
@@ -32,8 +33,12 @@ de Lille), from the MEL open data API. No API key needed.
   interrupted from 22:30, with no end time, until the service resumes in the morning.
   Closures planned for given days ("les dimanches 6 et 13 décembre") and messages
   without an announced end are not read yet.
-- **Closed stops**: each favourite stop also counts the messages saying it is not served
-  or moved (found in the message text, which is where the network writes it).
+- **Stop messages**: each favourite stop also counts the messages saying it is not served
+  or moved (found in the message text, which is where the network writes it), and those
+  cancelling a departure from it ("Ce 09/12, le départ suivant n'est pas réalisé :►
+  Tourcoing Centre vers Gare Lille Flandres : 10h41"), as long as that departure is to
+  come. The message must spell out the stop's whole name: "Roubaix vers Lille" names no
+  stop.
 - A diagnostic sensor gives the time of the latest traffic message on the network, and
   that message (its line, text and links) as an attribute.
 - Only favourites are queried: one request per minute for every favourite stop at once,

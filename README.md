@@ -18,7 +18,8 @@ l'API open data de la MEL. Aucune clé d'API nécessaire.
   trois prochaines heures en attribut, et un capteur du départ suivant, désactivé par
   défaut. Le prochain départ porte aussi en attribut les messages trafic de sa ligne, sauf
   ceux réservés à une autre direction (« ► En direction de Marquette les Voiles, … »
-  n'apparaît pas sur *14 → Wattignies Marais*).
+  n'apparaît pas sur *14 → Wattignies Marais*), et les heures de ses départs supprimés à
+  venir (attribut `cancelled`).
 - **Lignes favorites**, métro compris : le nombre de messages trafic publiés sur la ligne,
   avec leurs textes et leurs liens en attribut. Le seul moyen de suivre le métro, qui n'a
   pas de départs en temps réel.
@@ -32,8 +33,12 @@ l'API open data de la MEL. Aucune clé d'API nécessaire.
   interrompue à partir de 22h30, sans heure de fin, jusqu'à la reprise du service le matin.
   Les fermetures prévues à des jours donnés (« les dimanches 6 et 13 décembre ») et les
   messages sans fin annoncée ne sont pas encore lus.
-- **Arrêts fermés** : chaque arrêt favori compte aussi les messages qui le disent non
-  desservi ou déplacé (trouvés dans le texte des messages, là où le réseau l'écrit).
+- **Messages de l'arrêt** : chaque arrêt favori compte aussi les messages qui le disent non
+  desservi ou déplacé (trouvés dans le texte des messages, là où le réseau l'écrit), et
+  ceux qui suppriment un départ de cet arrêt (« Ce 09/12, le départ suivant n'est pas
+  réalisé :► Tourcoing Centre vers Gare Lille Flandres : 10h41 »), tant que ce départ est
+  à venir. Le nom de l'arrêt doit être écrit en entier dans le message : « Roubaix vers
+  Lille » ne désigne aucun arrêt.
 - Un capteur de diagnostic donne l'heure du dernier message trafic du réseau, et ce
   message (sa ligne, son texte et ses liens) en attribut.
 - Seuls les favoris sont interrogés : une requête par minute pour tous les arrêts favoris
