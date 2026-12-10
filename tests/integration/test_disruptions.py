@@ -23,7 +23,7 @@ from custom_components.mel_ilevia.pyilevia import Disruption, IleviaConnectionEr
 from .conftest import FOLLOWED, line_subentry, stop_subentry
 
 METRO = "sensor.ilevia_m1_traffic_messages"
-CLOSURES = "sensor.gare_lille_flandres_closure_messages"
+CLOSURES = "sensor.gare_lille_flandres_stop_messages"
 LATEST = "sensor.ilevia_latest_traffic_message"
 METRO_STATE = "sensor.ilevia_m1_state"
 
@@ -431,7 +431,65 @@ async def test_stop_named_like_part_of_another(
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.gare_closure_messages").state == "0"  # type: ignore[union-attr]
+    assert hass.states.get("sensor.gare_stop_messages").state == "0"  # type: ignore[union-attr]
+
+
+# ------------------------------------------- departures cancelled from a favourite stop
+CANCELLED_14 = (
+    "Ce 04/12, les départs suivants ne sont pas réalisés :▶ Gare Lille Flandres vers Wattignies Marais : 15h10"
+    "▶ Gare Lille Flandres vers Marquette les Voiles : 15h20▶ Ramadier : 15h30"
+)
+
+
+async def _cancel(hass: HomeAssistant, disruptions: list[Disruption], frozen_time: Any) -> None:
+    disruptions.append(_message("14", CANCELLED_14))
+    await _refresh(hass, frozen_time)
+
+
+async def test_cancelled_departures_from_the_stop(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, disruptions: list[Disruption], frozen_time: Any
+) -> None:
+    await _cancel(hass, disruptions, frozen_time)
+    state = hass.states.get(CLOSURES)
+    assert state.state == "1"  # type: ignore[union-attr]
+    [message] = state.attributes["messages"]  # type: ignore[union-attr]
+    assert message["kind"] == "cancelled_departures"
+    assert message["line"] == "14"
+    # From this stop only: not the one from Ramadier.
+    assert message["departures"] == [
+        {"destination": "Wattignies Marais", "departs_at": _utc(15, 10)},
+        {"destination": "Marquette les Voiles", "departs_at": _utc(15, 20)},
+    ]
+
+
+async def test_cancelled_departures_of_the_pair(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, disruptions: list[Disruption], frozen_time: Any
+) -> None:
+    await _cancel(hass, disruptions, frozen_time)
+    pair = hass.states.get(_departure_sensor(hass, setup_integration, "14_wattignies_marais_next"))
+    # Towards Marquette les Voiles, another destination running at the stop: not this pair's.
+    assert pair.attributes["cancelled"] == [_utc(15, 10)]  # type: ignore[union-attr]
+    tram = hass.states.get(_departure_sensor(hass, setup_integration, "tram_tourcoing_centre_next"))
+    assert tram.attributes["cancelled"] == []  # type: ignore[union-attr]
+    entity = hass.data["entity_components"]["sensor"].get_entity(pair.entity_id)  # type: ignore[union-attr]
+    assert "cancelled" in entity._unrecorded_attributes
+
+
+async def test_cancelled_departures_leave(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, disruptions: list[Disruption], frozen_time: Any
+) -> None:
+    await _cancel(hass, disruptions, frozen_time)
+    pair_id = _departure_sensor(hass, setup_integration, "14_wattignies_marais_next")
+    frozen_time.move_to(datetime(2026, 12, 4, 15, 10, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    [message] = hass.states.get(CLOSURES).attributes["messages"]  # type: ignore[union-attr]
+    assert [d["departs_at"] for d in message["departures"]] == [_utc(15, 20)]
+    assert _utc(15, 10) not in hass.states.get(pair_id).attributes["cancelled"]  # type: ignore[union-attr]
+    frozen_time.move_to(datetime(2026, 12, 4, 15, 20, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(CLOSURES).state == "0"  # type: ignore[union-attr]
 
 
 async def test_stops_fetched_once_and_names_when_lines_change(

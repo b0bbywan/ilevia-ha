@@ -1,7 +1,7 @@
 """Sensors: next departures of the followed pairs, traffic messages of the favourites.
 
 - a favourite stop: next (and following) departure per followed line + destination
-  pair, and the messages saying the stop is closed or moved;
+  pair, and the messages about the stop: closed or moved, or a departure from it cancelled;
 - a favourite line: its traffic messages, and for the metro its state (incident in
   progress or not, read from the messages, see pyilevia ``parse_incident``);
 - the entry: when the latest message was published (diagnostic).
@@ -46,6 +46,7 @@ from .coordinator import (
 )
 from .entity import IleviaEntity, IleviaFavouriteEntity
 from .pyilevia import (
+    CancelledDeparture,
     Departure,
     Disruption,
     Incident,
@@ -54,6 +55,7 @@ from .pyilevia import (
     StopDisruption,
     TransportMode,
     concerns_destination,
+    departs_towards,
     destination_key,
     parse_incident,
     upcoming,
@@ -146,7 +148,7 @@ async def async_setup_entry(
             for pair in followed_pairs(subentry)
             for description in _descriptions(_mode(runtime.lines, pair.line))
         ]
-        sensors.append(IleviaStopClosuresSensor(runtime.disruptions, subentry, runtime.lines))
+        sensors.append(IleviaStopMessagesSensor(runtime.disruptions, subentry, runtime.lines))
         add(sensors, subentry)
     for subentry in line_subentries(entry):
         line_sensors: list[SensorEntity] = [IleviaLineMessagesSensor(runtime.disruptions, subentry, runtime.lines)]
@@ -186,12 +188,13 @@ class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], 
 
     The next departure also carries the traffic messages of its line that concern its
     direction (all of them unless a message is restricted to other directions), as the
-    departure integrations of other networks attach remarks to departures.
+    departure integrations of other networks attach remarks to departures, and the times
+    of this pair's departures a message cancels.
     """
 
     entity_description: IleviaDepartureDescription
     # The upcoming list changes every minute and only helps cards: keep it out of history.
-    _unrecorded_attributes = frozenset({"upcoming", "quay", "messages"})
+    _unrecorded_attributes = frozenset({"upcoming", "quay", "messages", "cancelled"})
 
     def __init__(
         self,
@@ -212,6 +215,7 @@ class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], 
         self._followed_destinations = {
             other.destination for other in followed_pairs(subentry) if other.line == pair.line
         }
+        self._subentry_id = subentry.subentry_id
         self._attr_unique_id = pair.unique_id(subentry.subentry_id, description)
         self._attr_translation_placeholders = {"line": pair.line, "destination": pair.destination}
         self._unsub_gone: CALLBACK_TYPE | None = None
@@ -244,24 +248,44 @@ class IleviaDepartureSensor(IleviaFavouriteEntity[IleviaDeparturesCoordinator], 
                 dt_util.as_utc(d.departs_at).isoformat() for d in departures[:UPCOMING_IN_ATTRIBUTES]
             ]
             attributes["messages"] = [_message(m, self._lines) for m in self._messages()]
+            attributes["cancelled"] = [dt_util.as_utc(c.departs_at).isoformat() for c in self._cancelled()]
         return attributes
+
+    def _destinations(self) -> set[str]:
+        """The line's destinations at this stop: running now, or followed."""
+        return self._followed_destinations | {
+            d.destination
+            for d in self.coordinator.data or []
+            if d.line == self._pair.line and d.quay in self._pair.quays
+        }
 
     def _messages(self) -> list[Disruption]:
         """The line's messages concerning this direction: see :func:`concerns_destination`."""
         data = self._disruptions.data
         if not data or self._line is None:
             return []
-        # The line's destinations at this stop: running now, or followed.
-        destinations = self._followed_destinations | {
-            d.destination
-            for d in self.coordinator.data or []
-            if d.line == self._pair.line and d.quay in self._pair.quays
-        }
+        destinations = self._destinations()
         return [
             message
             for message in _published([m for m in data.messages if m.line_code == self._line.code])
             if concerns_destination(message, self._pair.destination, other_destinations=destinations)
         ]
+
+    def _cancelled(self) -> list[CancelledDeparture]:
+        """This pair's cancelled departures still to come, soonest first: see :func:`departs_towards`."""
+        data = self._disruptions.data
+        if not data or self._line is None:
+            return []
+        destinations = self._destinations()
+        return sorted(
+            (
+                cancelled
+                for cancelled in _to_come(data.cancellations.get(self._subentry_id, []))
+                if cancelled.disruption.line_code == self._line.code
+                and departs_towards(cancelled, self._pair.destination, other_destinations=destinations)
+            ),
+            key=lambda cancelled: cancelled.departs_at,
+        )
 
     @override
     async def async_added_to_hass(self) -> None:
@@ -305,6 +329,12 @@ def _published(disruptions: list[Disruption]) -> list[Disruption]:
     """Drop the messages whose window ended since the last poll."""
     now = dt_util.utcnow()
     return [disruption for disruption in disruptions if not disruption.is_expired(now)]
+
+
+def _to_come(cancellations: list[CancelledDeparture]) -> list[CancelledDeparture]:
+    """Drop the cancelled departures whose time has come, or whose message is no longer published."""
+    now = dt_util.utcnow()
+    return [c for c in cancellations if not c.has_left(now) and not c.disruption.is_expired(now)]
 
 
 def _message(disruption: Disruption, lines: LineCatalog) -> dict[str, Any]:
@@ -449,8 +479,13 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         self._schedule_end()
 
 
-class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
-    """How many messages say a favourite stop is closed or moved; the texts as attributes."""
+class IleviaStopMessagesSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator], SensorEntity):
+    """How many messages concern a favourite stop; the texts as attributes.
+
+    A message closes or moves the stop (``kind`` ``closure``, with its ``source``), or
+    cancels departures from it (``kind`` ``cancelled_departures``, the departures still to
+    come listed). Its unique id and translation key keep their first name, closures.
+    """
 
     _attr_translation_key = "stop_closures"
     _unrecorded_attributes = frozenset({"messages"})
@@ -467,20 +502,41 @@ class IleviaStopClosuresSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinato
         closures = data.closures.get(self._subentry_id, []) if data else []
         return [closure for closure in closures if not closure.disruption.is_expired(now)]
 
+    def _cancellations(self) -> dict[Disruption, list[CancelledDeparture]]:
+        """The departures still to come each message cancels from the stop, in the messages' order."""
+        data = self.coordinator.data
+        by_message: dict[Disruption, list[CancelledDeparture]] = {}
+        for cancelled in _to_come(data.cancellations.get(self._subentry_id, []) if data else []):
+            by_message.setdefault(cancelled.disruption, []).append(cancelled)
+        return by_message
+
+    def _messages(self) -> list[dict[str, Any]]:
+        closures = [
+            {**_message(closure.disruption, self._lines), "kind": "closure", "source": closure.source.value}
+            for closure in self._closures()
+        ]
+        cancellations = [
+            {
+                **_message(disruption, self._lines),
+                "kind": "cancelled_departures",
+                "departures": [
+                    {"destination": c.destination, "departs_at": dt_util.as_utc(c.departs_at).isoformat()}
+                    for c in cancelled
+                ],
+            }
+            for disruption, cancelled in self._cancellations().items()
+        ]
+        return closures + cancellations
+
     @property
     @override
     def native_value(self) -> int:
-        return len(self._closures())
+        return len(self._messages())
 
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {
-            "messages": [
-                {**_message(closure.disruption, self._lines), "source": closure.source.value}
-                for closure in self._closures()
-            ]
-        }
+        return {"messages": self._messages()}
 
 
 class IleviaLatestMessageSensor(IleviaEntity[IleviaDisruptionsCoordinator], SensorEntity):

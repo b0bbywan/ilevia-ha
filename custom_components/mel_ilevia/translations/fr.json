@@ -141,7 +141,7 @@
         }
       },
       "stop_closures": {
-        "name": "Messages de fermeture"
+        "name": "Messages de l'arrêt"
       },
       "latest_message": {
         "name": "Dernier message trafic"
