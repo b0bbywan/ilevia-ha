@@ -40,6 +40,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 from ._text import normalize
+from .cancellations import CancelledDeparture, cancelled_departures
 from .models import Disruption, Stop
 
 # Sentences are split on the raw text: bullets, arrows and line breaks start a new
@@ -72,6 +73,16 @@ _INITIAL = re.compile(r"\b([A-ZÀ-Ý])\.\s*(?=\w)")
 # Abbreviations, explicit: the feed writes "V. d'Ascq", the referential has both
 # "V. D ASCQ CONTRESCARPE" and "VILLENEUVE D ASCQ HOTEL DE VILLE". Add them as seen.
 _ABBREVIATIONS = ((re.compile(r"\bV\.\s*D\s*['\u2019 ]\s*ASCQ\b", re.IGNORECASE), "Villeneuve d'Ascq"),)
+# Cancelled departures name their origin as said, not as the referential does: the
+# referential name for each, explicit, as seen (tram, 2026-12-11 and 12).
+_ORIGINS = {
+    normalize(written): normalize(referential)
+    for written, referential in (
+        ("Lille Flandres", "Gare Lille Flandres"),
+        ("Gare Lille Flanres", "Gare Lille Flandres"),
+        ("Eurotéléport", "Roubaix Eurotéléport"),
+    )
+}
 
 # On the raw text. A direction scopes a passage when it opens a statement (start, bullet,
 # colon, full stop), possibly after "uniquement", or follows the verb ("est ralenti en
@@ -220,7 +231,43 @@ def concerns_destination(disruption: Disruption, destination: str, *, other_dest
     (the line's other destinations at the stop, from live departures): a message naming
     no direction, ``destination``, or a direction not known there, is kept.
     """
-    names = directions(disruption.text)
+    return _concerns(directions(disruption.text), destination, other_destinations)
+
+
+def cancelled_from(
+    disruptions: Iterable[Disruption], stop: Stop, *, line_codes: Iterable[str] | None = None
+) -> list[CancelledDeparture]:
+    """The cancelled departures leaving from the stop, on ``line_codes`` (default: its lines).
+
+    The origin must be the stop's name, as closures compare names (initials, "V. d'Ascq"):
+    a town ("Roubaix vers Lille") is no stop.
+    """
+    lines = set(stop.line_codes if line_codes is None else line_codes)
+    names = {_comparable(name) for name in _names(stop)}
+    return [
+        cancelled
+        for disruption in disruptions
+        if disruption.line_code in lines
+        for cancelled in cancelled_departures(disruption)
+        if _origin(cancelled.origin) in names
+    ]
+
+
+def _origin(name: str) -> str:
+    comparable = _comparable(name)
+    return _ORIGINS.get(comparable, comparable)
+
+
+def departs_towards(cancelled: CancelledDeparture, destination: str, *, other_destinations: Iterable[str] = ()) -> bool:
+    """Whether a cancelled departure is one towards ``destination``, as :func:`concerns_destination`.
+
+    Without a destination in the text, it is one of every destination of the line there.
+    """
+    names = (cancelled.destination,) if cancelled.destination else ()
+    return _concerns(names, destination, other_destinations)
+
+
+def _concerns(names: tuple[str, ...], destination: str, other_destinations: Iterable[str]) -> bool:
     if not names or any(_same_place(name, destination) for name in names):
         return True
     others = list(other_destinations)

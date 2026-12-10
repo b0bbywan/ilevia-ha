@@ -6,12 +6,16 @@ from datetime import datetime
 
 import pytest
 from pyilevia import (
+    CancelledDeparture,
     Disruption,
     MatchSource,
     Quay,
     Stop,
     StopDisruption,
+    cancelled_departures,
+    cancelled_from,
     concerns_destination,
+    departs_towards,
     directions,
     distinct,
     for_line,
@@ -430,3 +434,87 @@ class TestConcernsDestination:
         text = "► En direction de 4 Cantons Stade Pierre Mauroy, l'arrêt Pont de Bois n'est pas desservi."
         assert self._concerns(text, "4 CANTONS STADE P. MAUROY", others=("LEERS CENTRE COMMERCIAL",))
         assert not self._concerns(text, "LEERS CENTRE COMMERCIAL", others=("4 CANTONS STADE P. MAUROY",))
+
+
+class TestCancelledFrom:
+    """Cancelled departures leaving from a favourite stop (real messages, 2026-12-07 and 2026-12-09)."""
+
+    TOURCOING = _stop("1", "TOURCOING CENTRE", {"TCC001": "71", "TCC002": "30"})
+    TRAM = "Ce 09/12, le départ suivant n'est pas réalisé :► Tourcoing Centre vers Gare Lille Flandres : 10h41"
+    BUS_30 = (
+        "Ce 09/12, les départs suivants ne sont pas réalisés :▶ Tourcoing Centre : 7h25▶ Wasquehal Jean Paul Sarte : "
+        "8h17"
+    )
+
+    def _cancelled(self, line: str, text: str) -> Disruption:
+        return Disruption.from_dict(
+            {"cible": f"ILEVIA:LineRef::{line}:LOC", "message": text, "date_modification": "2026-12-09T07:00:00Z"}
+        )
+
+    def test_from_the_stop(self):
+        messages = [self._cancelled("71", self.TRAM), self._cancelled("30", self.BUS_30)]
+        found = cancelled_from(messages, self.TOURCOING)
+        assert [(c.disruption.line_code, c.departs_at.strftime("%H:%M")) for c in found] == [
+            ("71", "10:41"),
+            ("30", "07:25"),
+        ]
+
+    def test_another_stop_of_the_list(self):
+        wasquehal = _stop("2", "WASQUEHAL JEAN PAUL SARTRE", {"WJP001": "30"})
+        assert cancelled_from([self._cancelled("30", self.BUS_30)], wasquehal) == []  # "Sarte" in the text
+
+    def test_only_the_lines_serving_the_stop(self):
+        assert cancelled_from([self._cancelled("72", self.TRAM)], self.TOURCOING) == []
+
+    def test_abbreviation_in_the_origin(self):
+        text = "Ce 07/12, votre ligne ne réalise pas le départ prévu à 23h08 de V. d'Ascq Hôtel de Ville."
+        hotel_de_ville = _stop("3", "VILLENEUVE D ASCQ HOTEL DE VILLE", {"VHV001": "18"})
+        assert len(cancelled_from([self._cancelled("18", text)], hotel_de_ville)) == 1
+
+    @pytest.mark.parametrize(
+        ("origin", "stop"),
+        [
+            ("Lille Flandres", "GARE LILLE FLANDRES"),
+            ("Gare Lille Flanres", "GARE LILLE FLANDRES"),
+            ("Eurotéléport", "ROUBAIX EUROTELEPORT"),
+        ],
+    )
+    def test_origin_as_the_tram_writes_it(self, origin, stop):
+        """2026-12-11 and 12: the referential name, from an explicit table."""
+        text = f"Ce 11/12, les départs suivants ne sont pas réalisés :-{origin} vers Tourcoing : 13h17"
+        assert len(cancelled_from([self._cancelled("71", text)], _stop("5", stop, {"Q001": "71"}))) == 1
+
+    def test_a_town_is_not_its_stops(self):
+        """The whole name, not a part: "Roubaix" is not the stop "ROUBAIX GRAND PLACE"."""
+        grand_place = _stop("4", "ROUBAIX GRAND PLACE", {"RGP001": "71"})
+        text = "Ce 04/12,le départ suivant n'est pas réalisé-Roubaix vers Lille : 11h04"
+        assert cancelled_from([self._cancelled("71", text)], grand_place) == []
+
+
+class TestDepartsTowards:
+    def _one(self, text: str) -> CancelledDeparture:
+        message = Disruption.from_dict(
+            {"cible": "ILEVIA:LineRef::71:LOC", "message": text, "date_modification": "2026-12-09T07:00:00Z"}
+        )
+        [cancelled] = cancelled_departures(message)
+        return cancelled
+
+    def test_its_destination(self):
+        cancelled = self._one(TestCancelledFrom.TRAM)
+        assert departs_towards(cancelled, "GARE LILLE FLANDRES", other_destinations=("TOURCOING CENTRE",))
+
+    def test_another_known_destination(self):
+        cancelled = self._one(TestCancelledFrom.TRAM)
+        assert not departs_towards(cancelled, "TOURCOING CENTRE", other_destinations=("GARE LILLE FLANDRES",))
+
+    def test_abbreviated_destination(self):
+        text = (
+            "Ce 09/12, le départ suivant n'est pas réalisé :▶ Leers Centre Commercial vers 4 Cantons Stade P. Mauroy : "
+            "20h15"
+        )
+        cancelled = self._one(text)
+        assert departs_towards(cancelled, "4 CANTONS STADE P. MAUROY", other_destinations=("LEERS CENTRE COMMERCIAL",))
+
+    def test_without_a_destination_every_one(self):
+        cancelled = self._one("Ce 09/12, le départ suivant n'est pas réalisé :► Tourcoing Centre : 7h25")
+        assert departs_towards(cancelled, "WASQUEHAL", other_destinations=("ROUBAIX",))

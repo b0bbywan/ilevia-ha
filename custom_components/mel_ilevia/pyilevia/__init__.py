@@ -13,6 +13,7 @@ Embedded in the mel_ilevia Home Assistant integration for now, and kept free of
 any Home Assistant import so it can become a standalone package.
 """
 
+from .cancellations import CancelledDeparture, cancelled_departures
 from .client import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, MAX_SEARCH_QUAYS, MIN_SEARCH_LENGTH, IleviaClient
 from .errors import (
     IleviaApiError,
@@ -28,7 +29,9 @@ from .incidents import Incident, IncidentKind, parse_incident
 from .matching import (
     MatchSource,
     StopDisruption,
+    cancelled_from,
     concerns_destination,
+    departs_towards,
     directions,
     distinct,
     for_line,
@@ -56,6 +59,7 @@ __all__ = [
     "DEFAULT_TIMEOUT",
     "MAX_SEARCH_QUAYS",
     "MIN_SEARCH_LENGTH",
+    "CancelledDeparture",
     "Departure",
     "Disruption",
     "IleviaApiError",
@@ -77,7 +81,10 @@ __all__ = [
     "StopDisruption",
     "TransportMode",
     "__version__",
+    "cancelled_departures",
+    "cancelled_from",
     "concerns_destination",
+    "departs_towards",
     "destination_key",
     "directions",
     "distinct",
