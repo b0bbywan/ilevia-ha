@@ -53,12 +53,14 @@ test process, or `isinstance`/`except` checks break).
 
 Modules: `client.py` (`IleviaClient`: `get_lines`, `search_stops`, `get_stop`, `get_departures`,
 `get_disruptions`), `models.py` (frozen dataclasses with tolerant `from_dict`), `matching.py` (disruption ↔ line /
-stop, `distinct` republished copies), `incidents.py` (`parse_incident`: real-time incident phrasing, kind / cause
-/ section / direction / announced end; tonight's interruptions to the end of service), `_ogc.py` (CQL, pagination
-via `next` links, error mapping), `_time.py`, `_text.py` (HTML → text, `normalize` for name comparison,
-`split_summary` → `Disruption.summary` / `.details`: first statement up to a line break, bullet or sentence,
-"Actuellement" dropped, cut at 110 characters between words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError`
-⊃ `IleviaTimeoutError`, `IleviaApiError(.status, .message)`).
+stop, `distinct` republished copies, `cancelled_from` / `departs_towards`), `cancellations.py`
+(`cancelled_departures`: origin / destination / time of the departures a message cancels), `incidents.py`
+(`parse_incident`: real-time incident phrasing, kind / cause / section / direction / announced end; tonight's
+interruptions to the end of service), `_ogc.py` (CQL, pagination via `next` links, error mapping), `_time.py`,
+`_text.py` (HTML → text, `normalize` for name comparison, `split_summary` → `Disruption.summary` / `.details`:
+first statement up to a line break, bullet or sentence, "Actuellement" dropped, cut at 110 characters between
+words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeoutError`, `IleviaApiError(.status,
+.message)`).
 
 ### API quirks (all verified live, all handled in pyilevia)
 
@@ -75,8 +77,11 @@ via `next` links, error mapping), `_time.py`, `_text.py` (HTML → text, `normal
 - Departure station names are abbreviated ("CLEMENCEAU HIPP."): join departures to stops by quay code.
 - Departures already gone and disruptions past `heure_fin_prevue` linger in the feeds: filtered client-side.
   Departures also go stale between polls: entities re-apply `upcoming(departures, now)` when they render.
-- **Disruptions have no period**: `heure_fin_prevue` is always `date_modification` + 24 h, a rolling publication
-  window (`Disruption.expires_at`), not the disruption's end; every message is type `Information`, many announce
+- **Disruptions have no period**: `heure_fin_prevue` is mostly the first publication + 24 h (a night republication
+  keeps it), a rolling publication window (`Disruption.expires_at`), not the disruption's end; some are shorter
+  (a cancelled departure: shortly after it; tram slowdowns: hours or minutes), all filtered client-side. A message
+  without an end ("la ligne 1 circule avec un temps d'attente allongé", 2026-12-08) stays in the feed past its
+  window (36 h and counting). Every message is type `Information`, many announce
   future or conditional changes ("les dimanches 6 et 13", "en cas d'activation"). Published ≠ in effect. No open
   source does better (no SIRI-SX / GTFS-RT Alerts for ilévia; MobiLille's backend is undocumented, no terms).
 - `ILIKE` folds case but not accents: `search_stops` filters on `strStripAccents(nom_commercial_arret)`
@@ -110,6 +115,16 @@ abbreviations ("V. d'Ascq", while the referential has both "V. D ASCQ ..." and "
 is explicit, no generic rule: add an entry when a real message needs one. Each match carries `MatchSource.TARGET` /
 `TEXT`. Test new phrasings against real messages in `test_matching.py`.
 
+Cancelled departures (`cancellations.py`): "Ce 09/12, le(s) départ(s) suivant(s) n'est/ne sont pas réalisé(s) :▶ [de]
+ORIGIN [vers DESTINATION] : HHhMM ▶ ..." (or "le tramway ne réalise pas les départs suivants :- de ...", bullets or
+dashes, several times "13h17/14h27" or "06h36 et 08h28", a replacement "(réalisé à ...)" after them, not read) or
+"votre ligne ne réalise pas le départ prévu à HHhMM de ORIGIN", the day from the text ("Ce 09/12", "Le lundi 07
+décembre", year closest to the publication), else the publication's. Often announced ahead (04:00 for 20:15),
+published until shortly after the departure. `cancelled_from` keeps those whose origin *is* the stop's name
+(`_comparable` equality, no prefix: "Roubaix" is a town, a typo "Sarte" misses), after `_ORIGINS`, an explicit
+table of the names the tram writes ("Lille Flandres", "Eurotéléport"): add an entry when a real message needs one.
+`departs_towards` reads the destination as `concerns_destination` reads directions (none: every one).
+
 Directions: `directions(text)` reads the directions a message is restricted to, only where one opens a passage
 ("► En direction de X, …", "Uniquement en direction de X", "est ralenti en direction de A/B"), never where it locates
 a stop ("reportez-vous à l'arrêt Y desservi en direction de X", "de A vers B : 06h55"). `concerns_destination` drops
@@ -129,18 +144,23 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   polling). `IleviaDisruptionsCoordinator`: one `get_disruptions` every 2 min (no favourite: no polling),
   `distinct()` (a standing message is republished daily under a new id), then `for_stop` per favourite stop: the
   stops are fetched once (`get_stop`), the `known_names` again only when the set of disrupted lines serving them
-  changes. `entry.runtime_data = IleviaRuntimeData(client, lines, departures, disruptions)`. Any subentry change
-  reloads the entry (update listener).
+  changes; `cancelled_from` per favourite stop too (`IleviaDisruptions.cancellations`).
+  `entry.runtime_data = IleviaRuntimeData(client, lines, departures, disruptions)`. Any subentry change reloads the
+  entry (update listener).
 - `sensor.py`: per followed pair, `next` and `following` (disabled) timestamp sensors, unique_id
   `{subentry_id}_{slug(line)}_{slug(destination_key)}_{next|following}`, device per subentry
   (`DeviceEntryType.SERVICE`). `next` also carries its line's messages filtered by `concerns_destination` (attribute
   `messages`, unrecorded, refreshed by the disruptions coordinator too, as other integrations attach remarks to
-  departures). Entities re-apply `upcoming()` on render and schedule a re-render at the next
-  departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
+  departures), and `cancelled` (unrecorded): the times of this pair's cancelled departures to come
+  (`departs_towards`, line = the pair's). Entities re-apply `upcoming()` on render and schedule a re-render at the
+  next departure time (+1 s). Translation key per mode (`next_departure_bus`/`_tram`) only for the icon.
   Sensors not created at setup (unfollowed pair, last favourite gone) are removed from the registry.
   Every `messages` item: `line` (public), `text`, `summary`, `details`, `links`, `updated` (+ `source` on closures).
-  Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (counts, `messages` attribute
-  out of the recorder, expired ones dropped on render), and `{entry_id}_latest_message` (diagnostic timestamp, the
+  Messages: per line `{subentry_id}_messages`, per stop `{subentry_id}_stop_closures` (named "Stop messages", the
+  unique id and translation key kept from when it only counted closures: closures with `kind` `closure` + `source`,
+  then messages cancelling departures from the stop with `kind` `cancelled_departures` + `departures` still to
+  come; counts, `messages` attribute out of the recorder, expired ones and departed ones dropped on render, the
+  coordinator re-rendering every 2 min), and `{entry_id}_latest_message` (diagnostic timestamp, the
   messages published then as attribute, on an entry-level `ilévia` device so its entity id is
   `sensor.ilevia_latest_traffic_message`). Metro lines only:
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
