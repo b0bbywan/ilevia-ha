@@ -78,7 +78,13 @@ class Incident:
 _FLAGS = re.IGNORECASE
 _KIND = re.compile(r"\b(?:est|sont)\s+(?P<kind>interrompue?s?|ralentie?s?)\b", _FLAGS)
 _APOSTROPHE = "['\u2019]"
-_UNTIL = re.compile(rf"\bjusqu(?:e|{_APOSTROPHE}\s*à)\s+(?P<hour>\d{{1,2}})\s*h\s*(?P<minute>\d{{2}})?", _FLAGS)
+# "jusque 13h 55", "jusque06h 30" (no space, 2026-12-12), and once "jusque 07h 12/12/2026 07:30:00" (a template
+# glitch, 2026-12-12): there the date and time stamp is the end.
+_UNTIL = re.compile(
+    rf"\bjusqu(?:e|{_APOSTROPHE}\s*à)\s*(?P<hour>\d{{1,2}})\s*h\s*"
+    r"(?:(?P<stamp>\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}:\d{2})(?::\d{2})?|(?P<minute>\d{2}))?",
+    _FLAGS,
+)
 _CAUSE = re.compile(
     rf"\ben raison (?:d{_APOSTROPHE}\s*(?:une?\s+)?|de\s+(?:la\s+|l{_APOSTROPHE}\s*)?|du\s+|des\s+)"
     r"(?P<cause>[^,.;]+?)\s*,",
@@ -121,11 +127,17 @@ def parse_incident(disruption: Disruption) -> Incident | None:
     return Incident(
         disruption=disruption,
         kind=IncidentKind.INTERRUPTED if kind["kind"].lower().startswith("interromp") else IncidentKind.SLOWED,
-        until=_closest(disruption.updated_at, int(until["hour"]), int(until["minute"] or 0)),
+        until=_until(disruption.updated_at, until),
         cause=cause["cause"].strip() if cause else None,
         section=(section["start"].strip(), section["end"].strip()) if section else None,
         direction=direction["direction"].strip() if direction else None,
     )
+
+
+def _until(published: datetime, until: re.Match[str]) -> datetime:
+    if until["stamp"]:
+        return datetime.strptime(until["stamp"], "%d/%m/%Y %H:%M").replace(tzinfo=PARIS)
+    return _closest(published, int(until["hour"]), int(until["minute"] or 0))
 
 
 def _to_end_of_service(disruption: Disruption, text: str) -> Incident | None:

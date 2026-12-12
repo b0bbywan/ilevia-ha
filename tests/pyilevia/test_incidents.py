@@ -162,6 +162,27 @@ class TestParseIncident:
         assert incident is not None and incident.until == _paris(3, 22, 0)
         assert incident.cause == "défaut du pilote automatique"
 
+    def test_end_without_space(self):
+        """2026-12-12, collected: "jusque06h 30"."""
+        text = (
+            "En raison d'un défaut sur le pilote automatique, la ligne 1 du métro est interrompue jusque06h 30 "
+            "environ. Des bus relais sont à votre disposition."
+        )
+        incident = parse_incident(_message(text, "2026-12-12T05:42:48"))
+        assert incident is not None and incident.until == _paris(12, 6, 30)
+
+    def test_end_with_a_date_stamp(self):
+        """2026-12-12, collected: a template glitch, the stamp is the end, not "07h 12"."""
+        text = (
+            "En raison d'un défaut sur une rame, la ligne 2 du métro est interrompue entre les stations V. D ASCQ "
+            "JEAN JAURES et LOMME SAINT PHILIBERT jusque 07h 12/12/2026 07:30:00 environ. ilévia vous prie de "
+            "l'excuser pour la gêne occasionnée."
+        )
+        incident = parse_incident(_message(text, "2026-12-12T07:31:43", line="ME2"))
+        assert incident is not None
+        assert incident.until == _paris(12, 7, 30)
+        assert incident.section == ("V. D ASCQ JEAN JAURES", "LOMME SAINT PHILIBERT")
+
     def test_is_over(self):
         incident = parse_incident(_message(RAME, "2026-12-05T13:38:00"))
         assert incident is not None
