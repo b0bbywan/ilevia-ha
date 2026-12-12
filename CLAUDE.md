@@ -85,7 +85,8 @@ via `next` links, error mapping), `_time.py`, `_text.py` (HTML → text, `normal
 - Without `limit`, the API returns whole collections (2 MB for `physical_stop`): always filter.
 - No metro real-time, no theoretical timetable (no delay), GTFS-RT feed unusable (buses only, no names).
 - **Real-time incidents** follow one phrasing: "En raison de <cause>, la ligne N du métro est interrompue|ralentie
-  [entre les stations A et B] [(uniquement) en direction de X] jusque HHhMM environ" (`13h 55`, `05h15`, `22h`).
+  [entre les stations A et B] [(uniquement) en direction de X] jusque HHhMM environ" (`13h 55`, `05h15`, `22h`,
+  `jusque06h 30`; once a template glitch, `jusque 07h 12/12/2026 07:30:00`, whose stamp is the end).
   The message stays published hours after that end, and is republished at night with a new `date_modification`:
   the end is the announced time closest to the publication (`_closest`). Item ids are not stable either
   (the whole feed got new ids on 2026-12-04 at 23:04 with unchanged texts): identify messages by text.
