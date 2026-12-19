@@ -33,6 +33,10 @@ de Lille), from the MEL open data API. No API key needed.
   interrupted from 22:30, with no end time, until the service resumes in the morning.
   Closures planned for given days ("les dimanches 6 et 13 décembre") and messages
   without an announced end are not read yet.
+  Closed stations ("La station de métro RIHOUR est actuellement non desservie") are listed
+  in the `closed_stations` attribute, without changing the state: the line is running. The
+  feed does not announce the reopening: a station stays listed as long as its message is
+  published, up to 24 hours.
 - **Stop messages**: each favourite stop also counts the messages saying it is not served
   or moved (found in the message text, which is where the network writes it), and those
   cancelling a departure from it ("Ce 09/12, le départ suivant n'est pas réalisé :►
