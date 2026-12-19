@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
-from pyilevia import Disruption, IncidentKind, parse_incident
+from pyilevia import Disruption, IncidentKind, closed_station, parse_incident
 from pyilevia._time import PARIS
 
 
@@ -214,3 +214,49 @@ class TestParseIncident:
     def test_no_publication_time(self):
         message = Disruption.from_dict({"cible": "ILEVIA:LineRef::ME1:LOC", "message": RAME})
         assert parse_incident(message) is None
+
+
+# 2026-12-19, collected: the space after the name is missing in the feed.
+RIHOUR = (
+    "La station de métro RIHOURest actuellement non desservie. Merci de vous reporter sur les stations attenantes. "
+    "ilévia vous prie de l'excuser pour la gêne occasionnée."
+)
+
+
+class TestClosedStation:
+    @pytest.mark.parametrize("name", ["RIHOUR", "GAMBETTA", "WAZEMMES"])
+    def test_name_glued_to_the_verb(self, name):
+        message = _message(RIHOUR.replace("RIHOUR", name), "2026-12-19T11:01:32")
+        assert closed_station(message) == name
+
+    def test_name_with_spaces_and_dots(self):
+        message = _message(RIHOUR.replace("RIHOURest", "C.H. DRON est"), "2026-12-19T11:01:32", line="ME2")
+        assert closed_station(message) == "C.H. DRON"
+
+    def test_after_a_cause(self):
+        """The wording of the operator's website for the same closure, without "actuellement" before the verb."""
+        text = (
+            "Actuellement, en raison d'une demande des forces de l'ordre, la station de métro RIHOUR est non "
+            "desservie. Nous vous invitons à vous reporter sur les stations attenantes."
+        )
+        assert closed_station(_message(text, "2026-12-19T11:01:00")) == "RIHOUR"
+
+    def test_only_the_station_not_served(self):
+        text = "La station de métro FIVES est ouverte. La station de métro RIHOUR est actuellement non desservie."
+        assert closed_station(_message(text, "2026-12-19T11:01:32")) == "RIHOUR"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            RAME,
+            # Planned for a given day: not closed now.
+            "Le dimanche 13 décembre, la station de métro RIHOUR est non desservie.",
+            # Relay buses, and a bus stop named after the station.
+            "En cas d'activation, les Bus Relais Métro ne desservent pas la station : ► Rihour => report à Gare "
+            "Lille Flandres ou à République Beaux Arts.",
+            "LORS DES INTERRUPTIONS DE LA LIGNE 1 DU METRO 👉 L'arrêt Rihour n'est pas desservi et reporté à la "
+            "Gare Lille Flandres.",
+        ],
+    )
+    def test_no_closed_station(self, text):
+        assert closed_station(_message(text, "2026-12-05T10:00:00")) is None

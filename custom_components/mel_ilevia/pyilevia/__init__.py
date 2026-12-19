@@ -25,7 +25,7 @@ from .errors import (
     IleviaTimeoutError,
     IleviaTooManyResultsError,
 )
-from .incidents import Incident, IncidentKind, parse_incident
+from .incidents import Incident, IncidentKind, closed_station, parse_incident
 from .matching import (
     MatchSource,
     StopDisruption,
@@ -83,6 +83,7 @@ __all__ = [
     "__version__",
     "cancelled_departures",
     "cancelled_from",
+    "closed_station",
     "concerns_destination",
     "departs_towards",
     "destination_key",

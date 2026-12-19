@@ -28,6 +28,11 @@ in the morning (:attr:`Incident.until_end_of_service`). A message without an
 announced end, or announcing a dated closure ("ne circulera pas : les dimanches 6
 et 13 décembre ► interruption uniquement de 22h30 à la fin de service"), is not
 an incident here.
+
+A closed metro station is not an incident of the line, which keeps running through it:
+:func:`closed_station` reads it (2026-12-19, the space missing in the feed)::
+
+    La station de métro RIHOURest actuellement non desservie.
 """
 
 from __future__ import annotations
@@ -106,6 +111,12 @@ _DATED = re.compile(
     r"|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)s?\b",
     _FLAGS,
 )
+# The name is often glued to the verb ("RIHOURest"). It never holds another "station", so as
+# not to start in the sentence of another one.
+_CLOSED_STATION = re.compile(
+    r"\bla station de métro\s+(?P<name>(?:(?!\bstation)[^,;:►])+?)\s*est\s+(?:actuellement\s+)?non desservie\b",
+    _FLAGS,
+)
 # The line before the interruption, ending with a colon: "Essais Alstom en cours :".
 _LEAD = re.compile(r"^\s*(?P<cause>[^\n:►]+?)\s*:\s*\n?\s*►\s*interruption", _FLAGS | re.MULTILINE)
 # The first metro leaves after 5:00 every day: an evening interruption is over by then.
@@ -132,6 +143,17 @@ def parse_incident(disruption: Disruption) -> Incident | None:
         section=(section["start"].strip(), section["end"].strip()) if section else None,
         direction=direction["direction"].strip() if direction else None,
     )
+
+
+def closed_station(disruption: Disruption) -> str | None:
+    """The metro station a message says is not served now, as the message writes it.
+
+    The message announces no reopening: the station counts as closed while the message
+    is published (:meth:`Disruption.is_expired`), up to a day.
+    """
+    text = " ".join(disruption.text.split())
+    match = _CLOSED_STATION.search(text)
+    return match["name"] if match and not _DATED.search(text) else None
 
 
 def _until(published: datetime, until: re.Match[str]) -> datetime:
