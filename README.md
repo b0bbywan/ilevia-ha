@@ -33,6 +33,10 @@ l'API open data de la MEL. Aucune clé d'API nécessaire.
   interrompue à partir de 22h30, sans heure de fin, jusqu'à la reprise du service le matin.
   Les fermetures prévues à des jours donnés (« les dimanches 6 et 13 décembre ») et les
   messages sans fin annoncée ne sont pas encore lus.
+  Les stations fermées (« La station de métro RIHOUR est actuellement non desservie ») sont
+  listées dans l'attribut `closed_stations`, sans changer l'état : la ligne circule. Le flux
+  n'annonce pas la réouverture : une station y reste tant que son message est publié,
+  jusqu'à 24 heures.
 - **Messages de l'arrêt** : chaque arrêt favori compte aussi les messages qui le disent non
   desservi ou déplacé (trouvés dans le texte des messages, là où le réseau l'écrit), et
   ceux qui suppriment un départ de cet arrêt (« Ce 09/12, le départ suivant n'est pas

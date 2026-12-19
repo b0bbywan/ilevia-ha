@@ -81,9 +81,10 @@ words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeou
   keeps it), a rolling publication window (`Disruption.expires_at`), not the disruption's end; some are shorter
   (a cancelled departure: shortly after it; tram slowdowns: hours or minutes), all filtered client-side. A message
   without an end ("la ligne 1 circule avec un temps d'attente allongé", 2026-12-08) stays in the feed past its
-  window (36 h and counting). Every message is type `Information`, many announce
-  future or conditional changes ("les dimanches 6 et 13", "en cas d'activation"). Published ≠ in effect. No open
-  source does better (no SIRI-SX / GTFS-RT Alerts for ilévia; MobiLille's backend is undocumented, no terms).
+  window (36 h and counting). Type `Information`, or `Perturbation` (30 of 208 message versions collected by
+  2026-12-19, not used). Many messages announce future or conditional changes ("les dimanches 6 et 13",
+  "en cas d'activation"). Published ≠ in effect. No open source does better (no SIRI-SX / GTFS-RT Alerts for ilévia;
+  MobiLille's backend is undocumented, no terms).
 - `ILIKE` folds case but not accents: `search_stops` filters on `strStripAccents(nom_commercial_arret)`
   (GeoServer function, verified live), then keeps names holding every normalised word. It refuses queries under
   3 letters/digits (`IleviaQueryTooShortError`) and over 500 matched quays (`IleviaTooManyResultsError`).
@@ -99,6 +100,8 @@ words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeou
   begin, 2026-12-06 22:30): interrupted from that time until 05:00 (`_SERVICE_RESUMES`; the end of service has no
   time in the feed, the first metro leaves after 5:00), `until_end_of_service`. With a day or month in the text
   ("les dimanches 6 et 13 décembre") it is a planned closure, not read.
+- **Closed metro stations**: "La station de métro RIHOURest actuellement non desservie." (2026-12-19, the space missing
+  in the feed), published 24 h, no reopening announced: `closed_station`, the name as written.
 
 ### Stop disruptions (`matching.py`)
 
@@ -166,7 +169,8 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
   worst then newest incident started and not past its announced end (attributes `cause`, `since` = the announced
   start, else the message's publication, the feed having no start, `until` (None for "fin de service"), `section`,
-  `direction`); re-renders at the next start or end (`Incident.next_change`). Base classes in
+  `direction`); re-renders at the next start or end (`Incident.next_change`). `closed_stations` (always there, names
+  from `closed_station`) is an attribute and not a state: the line runs through them. Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
