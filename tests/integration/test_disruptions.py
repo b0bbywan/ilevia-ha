@@ -300,6 +300,63 @@ async def test_ended_incident_still_published(
     assert hass.states.get(METRO).state == "4"  # type: ignore[union-attr]
 
 
+def _closed(station: str, published: str) -> Disruption:
+    """The feed's wording, without a space after the name."""
+    text = f"La station de métro {station}est actuellement non desservie. Merci de vous reporter sur les stations."
+    return _message("ME1", text, modified=f"2026-12-04T{published}:00Z")
+
+
+async def test_no_closed_station(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
+    assert hass.states.get(METRO_STATE).attributes["closed_stations"] == []  # type: ignore[union-attr]
+
+
+async def test_closed_stations(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    frozen_time: Any,
+) -> None:
+    """Listed once each while their message is published; the line itself runs."""
+    disruptions.append(_closed("GAMBETTA", "14:20"))
+    disruptions.append(_closed("RIHOUR", "14:30"))
+    disruptions.append(
+        _message(
+            "ME1",
+            "En raison d'un colis suspect, la station de métro RIHOUR est non desservie.",
+            modified="2026-12-04T14:35:00Z",
+        )
+    )
+    disruptions.append(
+        _message("ME2", "La station de métro FIVESest actuellement non desservie.", modified="2026-12-04T14:36:00Z")
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "no_incident"
+    assert sorted(state.attributes["closed_stations"]) == ["GAMBETTA", "RIHOUR"]
+
+    disruptions[:] = [m for m in disruptions if "GAMBETTA" not in m.text]
+    await _refresh(hass, frozen_time)
+    assert hass.states.get(METRO_STATE).attributes["closed_stations"] == ["RIHOUR"]  # type: ignore[union-attr]
+
+
+async def test_closed_station_during_an_incident(
+    hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
+) -> None:
+    disruptions.append(_closed("RIHOUR", "14:30"))
+    disruptions.append(_incident("est ralentie jusque 15h00 environ.", "14:40"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "slowed"
+    assert state.attributes["closed_stations"] == ["RIHOUR"]
+
+
 async def test_message_out_of_history(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:
     entity = hass.data["entity_components"]["sensor"].get_entity(METRO_STATE)
     assert "message" in entity._unrecorded_attributes

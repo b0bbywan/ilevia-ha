@@ -120,6 +120,9 @@
           "interrupted": "Interrupted"
         },
         "state_attributes": {
+          "closed_stations": {
+            "name": "Closed stations"
+          },
           "cause": {
             "name": "Cause"
           },
