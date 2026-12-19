@@ -7,7 +7,7 @@
 - the entry: when the latest message was published (diagnostic).
 
 Message counts are published messages, not necessarily in effect: the feed has
-no period, every message is "Information" (see pyilevia ``Disruption.expires_at``).
+no period (see pyilevia ``Disruption.expires_at``).
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ from .pyilevia import (
     LineCatalog,
     StopDisruption,
     TransportMode,
+    closed_station,
     concerns_destination,
     departs_towards,
     destination_key,
@@ -394,6 +395,8 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
     the end it announces ("jusque 13h55 environ"; the morning for "à la fin de service"),
     not while the message stays published (hours after). The sensor re-renders at those
     times: the feed is only polled every few minutes.
+
+    Closed stations are an attribute, not a state: the line runs through them.
     """
 
     _attr_translation_key = "line_state"
@@ -407,12 +410,18 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         self._attr_options = [NO_INCIDENT, *(kind.value for kind in reversed(_SEVERITY))]
         self._unsub_end: CALLBACK_TYPE | None = None
 
+    def _messages(self) -> list[Disruption]:
+        data = self.coordinator.data
+        return _published([m for m in data.messages if m.line_code == self._code]) if data else []
+
     def _announced(self) -> list[Incident]:
         """Incidents not over yet, started or not."""
-        data = self.coordinator.data
         now = dt_util.utcnow()
-        messages = _published([m for m in data.messages if m.line_code == self._code]) if data else []
-        return [i for i in map(parse_incident, messages) if i is not None and not i.is_over(now)]
+        return [i for i in map(parse_incident, self._messages()) if i is not None and not i.is_over(now)]
+
+    def _closed_stations(self) -> list[str]:
+        """Stations not served, once each."""
+        return list(dict.fromkeys(name for name in map(closed_station, self._messages()) if name))
 
     def _incidents(self) -> list[Incident]:
         """Incidents in progress, worst then latest first."""
@@ -430,13 +439,14 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
+        attributes: dict[str, Any] = {"closed_stations": self._closed_stations()}
         incidents = self._incidents()
         if not incidents:
-            return {}
+            return attributes
         incident = incidents[0]
         # Without an announced start, a message is published within minutes of the incident.
         since = incident.since or incident.disruption.updated_at
-        return {
+        return attributes | {
             "cause": incident.cause,
             "since": dt_util.as_utc(since).isoformat() if since else None,
             # "À la fin de service" has no time: no end to show.
