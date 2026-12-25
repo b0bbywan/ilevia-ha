@@ -9,9 +9,9 @@ dev = [
     # Pins homeassistant (2026.10.4), pytest and its plugins: the CI test matrix swaps this version.
     "pytest-homeassistant-custom-component==0.13.375",
     # habluetooth 10 dropped util.recover_adapter, which the plugin above still patches.
-    "habluetooth<10",
-    "mypy==2.4.1",
-    "ruff==0.17.7",
+    "habluetooth<11",
+    "mypy==2.5.0",
+    "ruff==0.17.8",
 ]
 
 [tool.ruff]
