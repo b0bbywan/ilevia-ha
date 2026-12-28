@@ -181,7 +181,8 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
     """Whether a message says the named stop is skipped, moved or closed.
 
     An occurrence of the name inside a longer one of ``known_names`` is ignored:
-    the longest known name wins.
+    the longest known name wins. So is one inside the direction a passage opens with
+    ("► En direction de Saint André Chemin de Messines, les arrêts ...").
     """
     name = _comparable(stop_name)
     if len(name) < _MIN_NAME_LENGTH:
@@ -192,9 +193,11 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
         for other in {_comparable(known) for known in known_names}
         if other != name and pattern.search(other)
     ]
-    for raw_sentence in _SENTENCE_BREAK.split(_spelled_out(text)):
+    text = _spelled_out(text)
+    ignored = [*longer, *_direction_patterns(text)]
+    for raw_sentence in _SENTENCE_BREAK.split(text):
         sentence = normalize(raw_sentence)
-        covered = [match.span() for other in longer for match in other.finditer(sentence)]
+        covered = [match.span() for other in ignored for match in other.finditer(sentence)]
         for found in pattern.finditer(sentence):
             if any(start <= found.start() and found.end() <= end for start, end in covered):
                 continue
@@ -204,6 +207,18 @@ def mentions_closed_stop(text: str, stop_name: str, *, known_names: Iterable[str
             if _CLOSURE_AFTER.search(after) or _CLOSURE_BEFORE.search(before):
                 return True
     return False
+
+
+def _direction_patterns(text: str) -> list[re.Pattern[str]]:
+    """The directions opening a passage, with the words before them, to find in a normalised sentence.
+
+    A direction holding a closure phrase ran into the statement ("En direction de Lille le
+    terminus X n'est pas desservi"): it is left out, X is closed.
+    """
+    names = (normalize(match["name"]) for match in _DIRECTION.finditer(text))
+    return [
+        re.compile(rf"\b(?:direction de|vers) {re.escape(name)}\b") for name in names if not _CLOSURE_AFTER.search(name)
+    ]
 
 
 def _spelled_out(text: str) -> str:
