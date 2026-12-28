@@ -100,6 +100,9 @@ words), `errors.py` (`IleviaError` ⊃ `IleviaConnectionError` ⊃ `IleviaTimeou
   begin, 2026-12-06 22:30): interrupted from that time until 05:00 (`_SERVICE_RESUMES`; the end of service has no
   time in the feed, the first metro leaves after 5:00), `until_end_of_service`. With a day or month in the text
   ("les dimanches 6 et 13 décembre") it is a planned closure, not read.
+  Past its announced ends, "L'interruption sur la ligne 1 du métro est toujours en cours." (2026-12-18 10:59, after
+  "10:50"; still in the feed 32 h later): `open_ended`, 2 h at most (`_OPEN_ENDED`, our choice, not the feed's), and
+  the state sensor drops it as soon as the line has a newer incident, even over.
 - **Closed metro stations**: "La station de métro RIHOURest actuellement non desservie." (2026-12-19, the space missing
   in the feed), published 24 h, no reopening announced: `closed_station`, the name as written.
 
@@ -110,13 +113,14 @@ first on a stop target (`StopPointRef`/`StopAreaRef` with a quay or commercial c
 messages about lines serving the stop: the stop name followed in the same sentence by a closure phrase
 ("non desservi", "report", "supprimé", "est fermé", "déplacé"...) or preceded by one ("ne dessert pas
 l'arrêt", "fermeture de"). A name after "report" is the *replacement* stop and never matches, nor does one
-after "direction (de)" / "vers" (the terminus a deviation passage opens with), nor a name inside a longer one of
-`known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from `get_stops_on_lines`). Text and names are
-`_spelled_out` first, so that a dot only ends a sentence: dotted initials lose their dots ("PS de Lezennes" =
-"P.S. DE LEZENNES"), a single capital initial too ("W. Churchill"), and `_ABBREVIATIONS` write out the feed's
-abbreviations ("V. d'Ascq", while the referential has both "V. D ASCQ ..." and "VILLENEUVE D ASCQ ..."). That list
-is explicit, no generic rule: add an entry when a real message needs one. Each match carries `MatchSource.TARGET` /
-`TEXT`. Test new phrasings against real messages in `test_matching.py`.
+after "direction (de)" / "vers" (the terminus a deviation passage opens with), nor anywhere inside that direction
+(`_direction_patterns`: "En direction de Saint André Chemin de Messines", stop "CHEMIN DE MESSINES"), nor a name
+inside a longer one of `known_names` (stop "GARE" vs "Gare Lille Flandres"; feed them from `get_stops_on_lines`).
+Text and names are `_spelled_out` first, so that a dot only ends a sentence: dotted initials lose their dots ("PS de
+Lezennes" = "P.S. DE LEZENNES"), a single capital initial too ("W. Churchill"), and `_ABBREVIATIONS` write out the
+feed's abbreviations ("V. d'Ascq", while the referential has both "V. D ASCQ ..." and "VILLENEUVE D ASCQ ..."). That
+list is explicit, no generic rule: add an entry when a real message needs one. Each match carries `MatchSource.TARGET`
+/ `TEXT`. Test new phrasings against real messages in `test_matching.py`.
 
 Cancelled departures (`cancellations.py`): "Ce 09/12, le(s) départ(s) suivant(s) n'est/ne sont pas réalisé(s) :▶ [de]
 ORIGIN [vers DESTINATION] : HHhMM ▶ ..." (or "le tramway ne réalise pas les départs suivants :- de ...", bullets or
@@ -168,9 +172,9 @@ unknown name keeps the message. Names compare word by word, in any order, prefix
   `sensor.ilevia_latest_traffic_message`). Metro lines only:
   `{subentry_id}_state`, enum `no_incident` / `slowed` / `interrupted` from `parse_incident` on the line's messages,
   worst then newest incident started and not past its announced end (attributes `cause`, `since` = the announced
-  start, else the message's publication, the feed having no start, `until` (None for "fin de service"), `section`,
-  `direction`); re-renders at the next start or end (`Incident.next_change`). `closed_stations` (always there, names
-  from `closed_station`) is an attribute and not a state: the line runs through them. Base classes in
+  start, else the message's publication, the feed having no start, `until` (None for "fin de service" and "toujours en
+  cours"), `section`, `direction`); re-renders at the next start or end (`Incident.next_change`). `closed_stations`
+  (always there, names from `closed_station`) is an attribute and not a state: the line runs through them. Base classes in
   `entity.py`: `IleviaEntity[Coordinator]`, `IleviaFavouriteEntity` (device per subentry).
 - **Disruption corpus** (M2 line state): `scripts/collect_disruptions.py` polls the feed every 2 min on an always-on
   host (systemd user timer) and keeps every message version with first/last seen and the time it left the feed:
