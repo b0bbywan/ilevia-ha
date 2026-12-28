@@ -31,8 +31,10 @@ l'API open data de la MEL. Aucune clé d'API nécessaire.
   incident* à la fin annoncée, même si le message reste publié des heures.
   Il lit aussi les interruptions du soir (« ► interruption de 22h30 à la fin de service ») :
   interrompue à partir de 22h30, sans heure de fin, jusqu'à la reprise du service le matin.
+  Une interruption « toujours en cours » n'a plus de fin annoncée : la ligne reste
+  interrompue, sans heure de fin, jusqu'au prochain message d'incident, 2 heures au plus.
   Les fermetures prévues à des jours donnés (« les dimanches 6 et 13 décembre ») et les
-  messages sans fin annoncée ne sont pas encore lus.
+  autres messages sans fin annoncée ne sont pas encore lus.
   Les stations fermées (« La station de métro RIHOUR est actuellement non desservie ») sont
   listées dans l'attribut `closed_stations`, sans changer l'état : la ligne circule. Le flux
   n'annonce pas la réouverture : une station y reste tant que son message est publié,
@@ -146,7 +148,7 @@ cards:
         {%- set since = state_attr(s, 'since') -%}
         {%- set until = state_attr(s, 'until') -%}
         {%- set start = ' depuis ' ~ as_timestamp(since) | timestamp_custom('%H:%M') if since else '' -%}
-        {%- set end = " jusqu'à " ~ as_timestamp(until) | timestamp_custom('%H:%M') if until else " jusqu'à la fin de service" -%}
+        {%- set end = " jusqu'à " ~ as_timestamp(until) | timestamp_custom('%H:%M') if until else (" jusqu'à la fin de service" if 'fin de service' in (state_attr(s, 'message') or '') else ', fin inconnue') -%}
         {#- Majuscule initiale seulement : « Essais Alstom en cours » garde son nom. -#}
         {%- set cause = state_attr(s, 'cause') or 'incident' -%}
         <ha-alert alert-type="{{ 'error' if is_state(s, 'interrupted') else 'warning' }}"
