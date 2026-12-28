@@ -282,6 +282,12 @@ WORKS_18 = (
     "Actuellement, en raison de travaux, votre ligne est déviée : \n► En direction de V. d'Ascq Hôtel de Ville, "
     "l'arrêt PS de Lezennes n'est pas desservi.\n Vous pouvez vous reporter aux arrêts Lille Mont de Terre et Avenir."
 )
+# 2026-12-27: the direction is written with its town, the stop is "CHEMIN DE MESSINES".
+WORKS_50 = (
+    "Actuellement, en raison de travaux, votre ligne est déviée : \n► En direction de Saint André Chemin de Messines, "
+    "les arrêts Hippodrome, Clemenceau Hippodrome et Buisson ne sont pas desservis.\n Vous pouvez vous reporter aux "
+    "arrêts Marcq Piscine et Rouges Barres."
+)
 
 
 class TestDeviations:
@@ -294,6 +300,8 @@ class TestDeviations:
             (WORKS_C7, "ZI HELLU - EPINE"),
             (DEVIATION_14, "MARQUETTE LES VOILES"),
             (WORKS_13, "VILLENEUVE D ASCQ HOTEL DE VILLE"),
+            (WORKS_50, "CHEMIN DE MESSINES"),
+            ("► En direction de Lille/Roubaix Eurotéléport, l'arrêt Buisson n'est pas desservi.", "EUROTELEPORT"),
             (WORKS_18, "VILLENEUVE D ASCQ HOTEL DE VILLE"),
         ],
     )
@@ -303,6 +311,15 @@ class TestDeviations:
     @pytest.mark.parametrize("name", ["LESQUIN CIMETIERE", "18 JUIN", "DESTOOP"])
     def test_the_stops_are(self, name):
         assert mentions_closed_stop(GAS_LEAK_15, name)
+
+    @pytest.mark.parametrize("name", ["HIPPODROME", "CLEMENCEAU HIPPODROME", "BUISSON"])
+    def test_the_stops_after_a_direction_with_its_town(self, name):
+        assert mentions_closed_stop(WORKS_50, name)
+
+    def test_a_closure_in_the_same_clause_as_the_direction(self):
+        """No comma nor "l'arrêt" ends the direction: the terminus after it is still read."""
+        text = "► En direction de Lille le terminus Buisson n'est pas desservi."
+        assert mentions_closed_stop(text, "BUISSON")
 
     def test_a_terminus_closed_in_its_own_direction(self):
         """ "► Vers Wambrechies Château, l'arrêt Wambrechies Château n'est pas desservi"."""
