@@ -289,6 +289,58 @@ async def test_interrupted_beats_slowed(
     assert state.attributes["until"] == _utc(15, 30)  # type: ignore[union-attr]
 
 
+STILL_IN_PROGRESS = (
+    "L'interruption sur la ligne 1 du métro est toujours en cours. Nos équipes sont pleinement mobilisées à la "
+    "résolution de l’incident et procèdent à l'ajustement de la durée de la perturbation."
+)
+
+
+async def test_still_in_progress_after_the_announced_end(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    frozen_time: Any,
+) -> None:
+    """No end announced any more: interrupted, without one, two hours at most."""
+    disruptions.append(_incident("est interrompue jusque 14h 30 environ.", "14:10"))
+    disruptions.append(_message("ME1", STILL_IN_PROGRESS, modified="2026-12-04T14:35:00Z"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    state = hass.states.get(METRO_STATE)
+    assert state is not None
+    assert state.state == "interrupted"
+    assert state.attributes["since"] == _utc(14, 35)
+    assert state.attributes["until"] is None
+
+    frozen_time.move_to(datetime(2026, 12, 4, 16, 35, tzinfo=PARIS))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == "no_incident"  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("est ralentie jusque 15h30 environ.", "slowed"), ("est interrompue jusque 14h 38 environ.", "no_incident")],
+)
+async def test_a_newer_incident_replaces_the_one_still_in_progress(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_client: AsyncMock,
+    disruptions: list[Disruption],
+    text: str,
+    expected: str,
+) -> None:
+    """Its end counts, even past: the line does not go back to the older message."""
+    disruptions.append(_message("ME1", STILL_IN_PROGRESS, modified="2026-12-04T14:20:00Z"))
+    disruptions.append(_incident(text, "14:30"))
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(METRO_STATE).state == expected  # type: ignore[union-attr]
+
+
 async def test_ended_incident_still_published(
     hass: HomeAssistant, config_entry: MockConfigEntry, mock_client: AsyncMock, disruptions: list[Disruption]
 ) -> None:

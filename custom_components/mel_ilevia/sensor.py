@@ -393,8 +393,9 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
 
     An incident counts from the start its message announces, if any ("de 22h30"), until
     the end it announces ("jusque 13h55 environ"; the morning for "à la fin de service"),
-    not while the message stays published (hours after). The sensor re-renders at those
-    times: the feed is only polled every few minutes.
+    not while the message stays published (hours after). An interruption "toujours en
+    cours" has no end: two hours at most, or until a newer incident. The sensor re-renders
+    at those times: the feed is only polled every few minutes.
 
     Closed stations are an attribute, not a state: the line runs through them.
     """
@@ -417,7 +418,10 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
     def _announced(self) -> list[Incident]:
         """Incidents not over yet, started or not."""
         now = dt_util.utcnow()
-        return [i for i in map(parse_incident, self._messages()) if i is not None and not i.is_over(now)]
+        incidents = [incident for incident in map(parse_incident, self._messages()) if incident is not None]
+        # Newest first. One without an announced end only holds until a newer one, even over since.
+        newest = next((incident for incident in incidents if incident.has_started(now)), None)
+        return [i for i in incidents if not i.is_over(now) and (not i.open_ended or i is newest)]
 
     def _closed_stations(self) -> list[str]:
         """Stations not served, once each."""
@@ -449,8 +453,10 @@ class IleviaLineStateSensor(IleviaFavouriteEntity[IleviaDisruptionsCoordinator],
         return attributes | {
             "cause": incident.cause,
             "since": dt_util.as_utc(since).isoformat() if since else None,
-            # "À la fin de service" has no time: no end to show.
-            "until": None if incident.until_end_of_service else dt_util.as_utc(incident.until).isoformat(),
+            # "À la fin de service" and "toujours en cours" have no time: no end to show.
+            "until": None
+            if incident.until_end_of_service or incident.open_ended
+            else dt_util.as_utc(incident.until).isoformat(),
             "section": list(incident.section) if incident.section else None,
             "direction": incident.direction,
             "message": incident.disruption.text,
