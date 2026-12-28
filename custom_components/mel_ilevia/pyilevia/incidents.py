@@ -24,10 +24,19 @@ It also reads an interruption for the rest of the evening, published as it start
     ► interruption de 22h30 à la fin de service. Bus relais à disposition.
 
 The end of service has no time: the incident then lasts until the service resumes
-in the morning (:attr:`Incident.until_end_of_service`). A message without an
-announced end, or announcing a dated closure ("ne circulera pas : les dimanches 6
-et 13 décembre ► interruption uniquement de 22h30 à la fin de service"), is not
-an incident here.
+in the morning (:attr:`Incident.until_end_of_service`).
+
+When an interruption outlasts its announced ends, a message without one replaces them
+(2026-12-18, 10:59, after "jusque 10h 50")::
+
+    L'interruption sur la ligne 1 du métro est toujours en cours. Nos équipes [...]
+    procèdent à l'ajustement de la durée de la perturbation.
+
+It stays published for more than a day: the incident lasts two hours at most
+(:attr:`Incident.open_ended`), and any newer incident of the line replaces it, which is up
+to the caller. Any other message without an announced end, or announcing a dated closure
+("ne circulera pas : les dimanches 6 et 13 décembre ► interruption uniquement de 22h30 à la
+fin de service"), is not an incident here.
 
 A closed metro station is not an incident of the line, which keeps running through it:
 :func:`closed_station` reads it (2026-12-19, the space missing in the feed)::
@@ -66,6 +75,8 @@ class Incident:
     since: datetime | None = None  # announced start ("de 22h30"); None: published as it began
     # "à la fin de service": no time, ``until`` is when the service resumes.
     until_end_of_service: bool = False
+    # "toujours en cours": no announced end, ``until`` only bounds how long the message is believed.
+    open_ended: bool = False
 
     def has_started(self, now: datetime) -> bool:
         """Whether the announced start has come (always, without one)."""
@@ -105,6 +116,10 @@ _TO_END_OF_SERVICE = re.compile(
     r"\s+(?:à|a)\s+la\s+fin\s+d[eu]\s+service",
     _FLAGS,
 )
+_STILL_IN_PROGRESS = re.compile(
+    r"\binterruption\s+sur\s+la\s+ligne\s+\w+[^.;:]*?\s+est\s+toujours\s+en\s+cours\b", _FLAGS
+)
+_OPEN_ENDED = timedelta(hours=2)
 # A day or a month: the interruption is planned for given dates, not tonight's.
 _DATED = re.compile(
     r"\b(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|f[ée]vrier|mars|avril|mai|juin|juillet"
@@ -128,6 +143,9 @@ def parse_incident(disruption: Disruption) -> Incident | None:
     if disruption.updated_at is None:
         return None
     text = " ".join(disruption.text.split())
+    if _STILL_IN_PROGRESS.search(text):
+        until_at_most = disruption.updated_at + _OPEN_ENDED
+        return Incident(disruption, IncidentKind.INTERRUPTED, until_at_most, open_ended=True)
     kind = _KIND.search(text)
     until = _UNTIL.search(text)
     if kind is None or until is None:

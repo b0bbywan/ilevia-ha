@@ -56,6 +56,30 @@ ESSAIS = (
     "relais, sur la page dédiée de notre site internet en cliquant[ici]"
 )
 
+# 2026-12-18, collected: published after "jusque 10h 18/12/2026 10:50", the last announced end.
+TOUJOURS = (
+    "L'interruption sur la ligne 1 du métro est toujours en cours. Nos équipes sont pleinement mobilisées à la "
+    "résolution de l’incident et procèdent à l'ajustement de la durée de la perturbation. Calculez votre trajet "
+    'alternatif dans la rubrique "itinéraire". Nous vous tenons informés dans les meilleurs délais et vous remercions '
+    "pour votre patience."
+)
+
+
+class TestStillInProgress:
+    def test_interrupted_two_hours_at_most(self):
+        incident = parse_incident(_message(TOUJOURS, "2026-12-18T10:59:42.277"))
+        assert incident is not None
+        assert incident.kind is IncidentKind.INTERRUPTED
+        assert incident.open_ended
+        assert not incident.is_over(_paris(18, 12, 59))
+        assert incident.is_over(_paris(18, 13, 0))
+        assert incident.cause is None and incident.section is None and incident.direction is None
+
+    def test_other_incidents_announce_their_end(self):
+        for text, published in ((RAME, "2026-12-05T13:32:00"), (ESSAIS, "2026-12-06T22:30:00")):
+            incident = parse_incident(_message(text, published))
+            assert incident is not None and not incident.open_ended
+
 
 class TestToEndOfService:
     def test_interrupted_from_tonight_to_the_morning(self):
